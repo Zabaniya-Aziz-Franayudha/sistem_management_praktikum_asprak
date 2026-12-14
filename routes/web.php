@@ -1,7 +1,13 @@
 <?php
 //Controller
 use App\Http\Controllers\AuthController;
+//Admin Controllers
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\ProgramStudiController;
+use App\Http\Controllers\Admin\TahunAkademikController;
+use App\Http\Controllers\Admin\MataKuliahController;
+use App\Http\Controllers\Admin\RuangLaboratoriumController;
+use App\Http\Controllers\Admin\KriteriaEvaluasiController;
 
 //Models
 use App\Models\MataKuliah;
@@ -13,7 +19,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-// Halaman Utama (Landing / Welcome)
+// Halaman Utama
 Route::middleware('guest')->group(function () {
     Route::get('/', [AuthController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.process');
@@ -29,7 +35,7 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-    // Redirect otomatis jika mengakses /dashboard (misal dari tombol di welcome.blade.php)
+    // Redirect otomatis jika mengakses /dashboard
     Route::get('/dashboard', function () {
         return match (Auth::user()->role->nama_role ?? '') {
             'admin'     => redirect()->route('admin.dashboard'),
@@ -41,7 +47,7 @@ Route::middleware('auth')->group(function () {
     })->name('dashboard');
 });
 
-// 1. Group Route Admin / Laboran
+// Group Route Admin
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', function () {
         return view('admin.index', [
@@ -52,30 +58,42 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
         ]);
     })->name('dashboard');
     Route::resource('users', UserController::class)->except(['show']);
+    Route::resource('prodi', ProgramStudiController::class)->except(['show']);
 
-    // Tempat route CRUD Master Data (Tahap A) berikutnya:
-    // Route::resource('prodi', ProgramStudiController::class);
-    // Route::resource('tahun-akademik', TahunAkademikController::class);
-    // Route::resource('mata-kuliah', MataKuliahController::class);
-    // Route::resource('ruang-lab', RuangLaboratoriumController::class);
-    // Route::resource('kriteria-evaluasi', KriteriaEvaluasiController::class);
+    Route::resource('tahun-akademik', TahunAkademikController::class)->except(['show']);
+    Route::patch('tahun-akademik/{tahun_akademik}/aktifkan', [TahunAkademikController::class, 'setAktif'])
+        ->name('tahun-akademik.aktifkan');
+
+    Route::resource('mata-kuliah', MataKuliahController::class)->except(['show']);
+    Route::post('mata-kuliah/{mata_kuliah}/prasyarat', [MataKuliahController::class, 'storePrasyarat'])
+        ->name('mata-kuliah.prasyarat.store');
+    Route::delete('mata-kuliah/{mata_kuliah}/prasyarat/{prasyarat}', [MataKuliahController::class, 'destroyPrasyarat'])
+        ->name('mata-kuliah.prasyarat.destroy');
+
+    Route::resource('ruang-lab', RuangLaboratoriumController::class)
+        ->parameters(['ruang-lab' => 'ruangLab'])
+        ->except(['show']);
+
+    Route::resource('kriteria-evaluasi', KriteriaEvaluasiController::class)
+        ->parameters(['kriteria-evaluasi' => 'kriteriaEvaluasi'])
+        ->except(['show']);
 });
 
-// 2. Group Route Dosen Koordinator
+// Group Route Dosen Koordinator
 Route::middleware(['auth', 'role:dosen'])->prefix('dosen')->name('dosen.')->group(function () {
     Route::get('/dashboard', function () {
         return view('dosen.index');
     })->name('dashboard');
 });
 
-// 3. Group Route Asisten Praktikum (Asprak)
+// Group Route Asisten Praktikum (Asprak)
 Route::middleware(['auth', 'role:asprak'])->prefix('asprak')->name('asprak.')->group(function () {
     Route::get('/dashboard', function () {
         return view('asprak.index');
     })->name('dashboard');
 });
 
-// 4. Group Route Mahasiswa / Praktikan
+// Group Route Mahasiswa / Praktikan
 Route::middleware(['auth', 'role:mahasiswa'])->prefix('mahasiswa')->name('mahasiswa.')->group(function () {
     Route::get('/dashboard', function () {
         return view('mahasiswa.index');

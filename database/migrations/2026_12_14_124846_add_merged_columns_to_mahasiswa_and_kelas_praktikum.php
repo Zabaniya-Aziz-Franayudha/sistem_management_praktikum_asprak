@@ -16,24 +16,24 @@ return new class extends Migration
         });
 
         Schema::table('kelas_praktikum', function (Blueprint $table) {
-            $table->foreignId('id_lab')
-                  ->nullable()
-                  ->after('nip')
-                  ->constrained('ruang_laboratorium', 'id_lab')
-                  ->restrictOnDelete();
+            $table->string('kode_lab', 20)->nullable()->after('nip');
             $table->enum('hari', ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'])
                   ->nullable()
                   ->after('nama_kelas');
             $table->time('jam_mulai')->nullable()->after('hari');
             $table->time('jam_selesai')->nullable()->after('jam_mulai');
+
+            $table->foreign('kode_lab')
+                  ->references('kode_lab')->on('ruang_laboratorium')
+                  ->cascadeOnUpdate()->restrictOnDelete();
         });
     }
 
     public function down(): void
     {
         Schema::table('kelas_praktikum', function (Blueprint $table) {
-            $table->dropForeign(['id_lab']);
-            $table->dropColumn(['id_lab', 'hari', 'jam_mulai', 'jam_selesai']);
+            $table->dropForeign(['kode_lab']);
+            $table->dropColumn(['kode_lab', 'hari', 'jam_mulai', 'jam_selesai']);
         });
 
         Schema::table('mahasiswa', function (Blueprint $table) {

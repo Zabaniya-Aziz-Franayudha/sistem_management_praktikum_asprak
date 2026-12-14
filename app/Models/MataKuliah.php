@@ -15,17 +15,17 @@ class MataKuliah extends Model
     protected $keyType = 'string';
 
     protected $fillable = [
-        'kode_mk',
-        'kode_prodi',
-        'nama_mk',
-        'sks',
-        'semester_paket',
+    'kode_mk',
+    'kode_prodi',
+    'nama_mk',
+    'sks',
+    'semester_paket',
     ];
 
     protected function casts(): array
     {
         return [
-            'sks' => 'integer',
+            'sks'            => 'integer',
             'semester_paket' => 'integer',
         ];
     }
@@ -37,27 +37,7 @@ class MataKuliah extends Model
 
     public function prasyarat()
     {
-        return $this->belongsToMany(
-            MataKuliah::class,
-            'prasyarat_mk',
-            'kode_mk',
-            'kode_mk_prasyarat'
-        )->withPivot('id_prasyarat', 'nilai_minimum', 'keterangan')->withTimestamps();
-    }
-
-    public function menjadiPrasyaratUntuk()
-    {
-        return $this->belongsToMany(
-            MataKuliah::class,
-            'prasyarat_mk',
-            'kode_mk_prasyarat',
-            'kode_mk'
-        )->withPivot('id_prasyarat', 'nilai_minimum', 'keterangan')->withTimestamps();
-    }
-
-    public function riwayatNilaiPrasyarat()
-    {
-        return $this->hasMany(RiwayatNilaiPrasyarat::class, 'kode_mk', 'kode_mk');
+        return $this->hasMany(PrasyaratMk::class, 'kode_mk', 'kode_mk');
     }
 
     public function lowonganAsprak()

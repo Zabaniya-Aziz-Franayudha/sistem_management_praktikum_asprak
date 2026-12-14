@@ -10,7 +10,9 @@ class RuangLaboratorium extends Model
     use HasFactory;
 
     protected $table = 'ruang_laboratorium';
-    protected $primaryKey = 'id_lab';
+    protected $primaryKey = 'kode_lab';
+    public $incrementing = false;
+    protected $keyType = 'string';
 
     protected $fillable = [
         'kode_lab',
@@ -28,6 +30,6 @@ class RuangLaboratorium extends Model
 
     public function kelasPraktikum()
     {
-        return $this->hasMany(KelasPraktikum::class, 'id_lab', 'id_lab');
+        return $this->hasMany(KelasPraktikum::class, 'kode_lab', 'kode_lab');
     }
 }

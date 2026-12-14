@@ -44,40 +44,36 @@
             <p class="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#706f6c]">Master Data</p>
             <ul class="space-y-1">
                 <li>
-                    <a href="#" class="flex items-center gap-3 px-3 py-2 rounded-md text-[#1b1b18] hover:bg-[#f4f4f1] transition-colors">
-                        <svg class="w-4 h-4 shrink-0 text-[#706f6c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <a href="{{ route('admin.prodi.index') }}"
+                    class="flex items-center gap-3 px-3 py-2 rounded-md transition-colors {{ request()->routeIs('admin.prodi.*') ? 'bg-[#1b1b18] text-white font-medium' : 'text-[#1b1b18] hover:bg-[#f4f4f1]' }}">
+                        <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.prodi.*') ? 'text-white' : 'text-[#706f6c]' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
                         </svg>
                         <span>Program Studi</span>
                     </a>
                 </li>
                 <li>
-                    <a href="#" class="flex items-center gap-3 px-3 py-2 rounded-md text-[#1b1b18] hover:bg-[#f4f4f1] transition-colors">
-                        <svg class="w-4 h-4 shrink-0 text-[#706f6c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <a href="{{ route('admin.tahun-akademik.index') }}"
+                    class="flex items-center gap-3 px-3 py-2 rounded-md transition-colors {{ request()->routeIs('admin.tahun-akademik.*') ? 'bg-[#1b1b18] text-white font-medium' : 'text-[#1b1b18] hover:bg-[#f4f4f1]' }}">
+                        <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.tahun-akademik.*') ? 'text-white' : 'text-[#706f6c]' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                         </svg>
                         <span>Tahun Akademik</span>
                     </a>
                 </li>
                 <li>
-                    <a href="#" class="flex items-center gap-3 px-3 py-2 rounded-md text-[#1b1b18] hover:bg-[#f4f4f1] transition-colors">
-                        <svg class="w-4 h-4 shrink-0 text-[#706f6c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-                        </svg>
-                        <span>Mata Kuliah</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="#" class="flex items-center gap-3 px-3 py-2 rounded-md text-[#1b1b18] hover:bg-[#f4f4f1] transition-colors">
-                        <svg class="w-4 h-4 shrink-0 text-[#706f6c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <a href="{{ route('admin.ruang-lab.index') }}"
+                    class="flex items-center gap-3 px-3 py-2 rounded-md transition-colors {{ request()->routeIs('admin.ruang-lab.*') ? 'bg-[#1b1b18] text-white font-medium' : 'text-[#1b1b18] hover:bg-[#f4f4f1]' }}">
+                        <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.ruang-lab.*') ? 'text-white' : 'text-[#706f6c]' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
                         </svg>
                         <span>Ruang Laboratorium</span>
                     </a>
                 </li>
                 <li>
-                    <a href="#" class="flex items-center gap-3 px-3 py-2 rounded-md text-[#1b1b18] hover:bg-[#f4f4f1] transition-colors">
-                        <svg class="w-4 h-4 shrink-0 text-[#706f6c]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <a href="{{ route('admin.kriteria-evaluasi.index') }}"
+                    class="flex items-center gap-3 px-3 py-2 rounded-md transition-colors {{ request()->routeIs('admin.kriteria-evaluasi.*') ? 'bg-[#1b1b18] text-white font-medium' : 'text-[#1b1b18] hover:bg-[#f4f4f1]' }}">
+                        <svg class="w-4 h-4 shrink-0 {{ request()->routeIs('admin.kriteria-evaluasi.*') ? 'text-white' : 'text-[#706f6c]' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
                         </svg>
                         <span>Kriteria Evaluasi</span>

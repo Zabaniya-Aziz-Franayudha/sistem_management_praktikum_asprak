@@ -16,7 +16,7 @@ class KelasPraktikum extends Model
         'kode_mk',
         'id_tahun_akademik',
         'nip',
-        'id_lab',
+        'kode_lab',
         'nama_kelas',
         'hari',
         'jam_mulai',
@@ -48,7 +48,7 @@ class KelasPraktikum extends Model
 
     public function ruangLaboratorium()
     {
-        return $this->belongsTo(RuangLaboratorium::class, 'id_lab', 'id_lab');
+        return $this->belongsTo(RuangLaboratorium::class, 'kode_lab', 'kode_lab');
     }
 
     public function penugasanAsprak()
