@@ -13,9 +13,10 @@ class RuangLaboratorium extends Model
     protected $primaryKey = 'id_lab';
 
     protected $fillable = [
+        'kode_lab',
         'nama_lab',
-        'lokasi',
         'kapasitas',
+        'lokasi',
     ];
 
     protected function casts(): array
@@ -25,8 +26,8 @@ class RuangLaboratorium extends Model
         ];
     }
 
-    public function jadwalShift()
+    public function kelasPraktikum()
     {
-        return $this->hasMany(JadwalShift::class, 'id_lab', 'id_lab');
+        return $this->hasMany(KelasPraktikum::class, 'id_lab', 'id_lab');
     }
 }

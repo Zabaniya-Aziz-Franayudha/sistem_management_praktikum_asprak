@@ -1,10 +1,15 @@
 <?php
-
+//Controller
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Admin\UserController;
+
+//Models
 use App\Models\MataKuliah;
 use App\Models\ProgramStudi;
 use App\Models\RuangLaboratorium;
 use App\Models\User;
+
+//Support
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -46,6 +51,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
             'totalUsers' => User::count(),
         ]);
     })->name('dashboard');
+    Route::resource('users', UserController::class)->except(['show']);
 
     // Tempat route CRUD Master Data (Tahap A) berikutnya:
     // Route::resource('prodi', ProgramStudiController::class);
