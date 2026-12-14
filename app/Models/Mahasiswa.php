@@ -21,12 +21,17 @@ class Mahasiswa extends Model
         'nama',
         'angkatan',
         'email',
+        'is_asprak',
+        'status_asprak',
+        'nama_bank',
+        'no_rekening',
     ];
 
     protected function casts(): array
     {
         return [
-            'angkatan' => 'integer',
+            'angkatan'  => 'integer',
+            'is_asprak' => 'boolean',
         ];
     }
 
@@ -45,18 +50,49 @@ class Mahasiswa extends Model
         return $this->hasMany(RiwayatNilaiPrasyarat::class, 'nim', 'nim');
     }
 
-    public function lamaranAsprak()
+    // Relasi Many-to-Many dengan LowonganAsprak melalui tabel seleksi_asprak
+    public function lowonganDilamar()
     {
-        return $this->hasMany(LamaranAsprak::class, 'nim', 'nim');
+        return $this->belongsToMany(
+            LowonganAsprak::class,
+            'seleksi_asprak',
+            'nim',
+            'id_lowongan'
+        )->withPivot([
+            'id_seleksi',
+            'tanggal_lamar',
+            'file_cv',
+            'file_transkrip',
+            'nilai_tes_tulis',
+            'nilai_wawancara',
+            'nilai_akhir',
+            'catatan_penguji',
+            'status_seleksi',
+        ])->withTimestamps();
     }
 
-    public function asistenPraktikum()
+    public function seleksiAsprak()
     {
-        return $this->hasOne(AsistenPraktikum::class, 'nim', 'nim');
+        return $this->hasMany(SeleksiAsprak::class, 'nim', 'nim');
+    }
+
+    public function penugasanAsprak()
+    {
+        return $this->hasMany(PenugasanAsprak::class, 'nim', 'nim');
     }
 
     public function pesertaPraktikum()
     {
         return $this->hasMany(PesertaPraktikum::class, 'nim', 'nim');
+    }
+
+    public function sertifikatAsprak()
+    {
+        return $this->hasMany(SertifikatAsprak::class, 'nim', 'nim');
+    }
+
+    public function pengajuanInhal()
+    {
+        return $this->hasMany(PengajuanInhal::class, 'nim', 'nim');
     }
 }

@@ -16,7 +16,11 @@ class KelasPraktikum extends Model
         'kode_mk',
         'id_tahun_akademik',
         'nip',
+        'id_lab',
         'nama_kelas',
+        'hari',
+        'jam_mulai',
+        'jam_selesai',
         'kuota_kelas',
     ];
 
@@ -42,14 +46,24 @@ class KelasPraktikum extends Model
         return $this->belongsTo(DosenKoordinator::class, 'nip', 'nip');
     }
 
-    public function jadwalShift()
+    public function ruangLaboratorium()
     {
-        return $this->hasMany(JadwalShift::class, 'id_kelas', 'id_kelas');
+        return $this->belongsTo(RuangLaboratorium::class, 'id_lab', 'id_lab');
     }
 
-    public function modulPraktikum()
+    public function penugasanAsprak()
     {
-        return $this->hasMany(ModulPraktikum::class, 'id_kelas', 'id_kelas');
+        return $this->hasMany(PenugasanAsprak::class, 'id_kelas', 'id_kelas');
+    }
+
+    public function pesertaPraktikum()
+    {
+        return $this->hasMany(PesertaPraktikum::class, 'id_kelas', 'id_kelas');
+    }
+
+    public function pertemuanPraktikum()
+    {
+        return $this->hasMany(PertemuanPraktikum::class, 'id_kelas', 'id_kelas');
     }
 
     public function bobotPenilaian()
