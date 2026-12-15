@@ -39,7 +39,7 @@ class RoleAndUserSeeder extends Seeder
                 'id_role'      => $adminRole->id_role,
                 'nim'          => null,
                 'email'        => 'admin.lab@upi.edu',
-                'password'     => Hash::make('password123'),
+                'password'     => Hash::make('123456'),
                 'status_aktif' => true,
             ]
         );
@@ -51,7 +51,7 @@ class RoleAndUserSeeder extends Seeder
                 'id_role'      => $dosenRole->id_role,
                 'nim'          => null,
                 'email'        => 'dosen@upi.edu',
-                'password'     => Hash::make('password123'),
+                'password'     => Hash::make('123456'),
                 'status_aktif' => true,
             ]
         );
@@ -63,7 +63,7 @@ class RoleAndUserSeeder extends Seeder
                 'id_role'      => $asprakRole->id_role,
                 'username'     => null,
                 'email'        => 'asprak@upi.edu',
-                'password'     => Hash::make('password123'),
+                'password'     => Hash::make('123456'),
                 'status_aktif' => true,
             ]
         );
@@ -75,7 +75,7 @@ class RoleAndUserSeeder extends Seeder
                 'id_role'      => $mahasiswaRole->id_role,
                 'username'     => null,
                 'email'        => 'mahasiswa@upi.edu',
-                'password'     => Hash::make('password123'),
+                'password'     => Hash::make('123456'),
                 'status_aktif' => true,
             ]
         );

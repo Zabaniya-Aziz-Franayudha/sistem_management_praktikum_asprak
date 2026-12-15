@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('pengumuman', function (Blueprint $table) {
             $table->id('id_pengumuman');
             $table->foreignId('id_user')
-                  ->constrained('users', 'id_user')
+                  ->constrained('pengguna', 'id_user')
                   ->cascadeOnDelete();
             $table->string('judul', 150);
             $table->text('isi_informasi');

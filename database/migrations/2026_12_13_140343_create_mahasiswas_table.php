@@ -12,7 +12,7 @@ return new class extends Migration
             $table->string('nim', 20)->primary();
             $table->foreignId('id_user')
                   ->unique()
-                  ->constrained('users', 'id_user')
+                  ->constrained('pengguna', 'id_user')
                   ->cascadeOnDelete();
             $table->string('kode_prodi', 20);
             $table->string('nama', 100);

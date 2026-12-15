@@ -56,19 +56,19 @@ class UserController extends Controller
 
         $rules = [
             'id_role'      => ['required', 'exists:roles,id_role'],
-            'email'        => ['required', 'email', 'max:100', 'unique:users,email'],
+            'email'        => ['required', 'email', 'max:100', 'unique:pengguna,email'],
             'password'     => ['required', 'string', 'min:6'],
             'status_aktif' => ['nullable', 'boolean'],
         ];
 
         if ($roleName === 'admin') {
-            $rules['username'] = ['required', 'string', 'max:50', 'unique:users,username'];
+            $rules['username'] = ['required', 'string', 'max:50', 'unique:pengguna,username'];
         } elseif ($roleName === 'dosen') {
-            $rules['nip']        = ['required', 'string', 'max:30', 'unique:dosen_koordinator,nip', 'unique:users,username'];
+            $rules['nip']        = ['required', 'string', 'max:30', 'unique:dosen_koordinator,nip', 'unique:pengguna,username'];
             $rules['nama_dosen'] = ['required', 'string', 'max:100'];
             $rules['no_hp']      = ['nullable', 'string', 'max:20'];
         } elseif (in_array($roleName, ['mahasiswa', 'asprak'])) {
-            $rules['nim']        = ['required', 'string', 'max:20', 'unique:mahasiswa,nim', 'unique:users,nim'];
+            $rules['nim']        = ['required', 'string', 'max:20', 'unique:mahasiswa,nim', 'unique:pengguna,nim'];
             $rules['nama']       = ['required', 'string', 'max:100'];
             $rules['kode_prodi'] = ['required', 'exists:program_studi,kode_prodi'];
             $rules['angkatan']   = ['required', 'integer', 'min:2000', 'max:' . (date('Y') + 1)];
@@ -134,18 +134,18 @@ class UserController extends Controller
 
         $rules = [
             'id_role'      => ['required', 'exists:roles,id_role'],
-            'email'        => ['required', 'email', 'max:100', Rule::unique('users', 'email')->ignore($user->id_user, 'id_user')],
+            'email'        => ['required', 'email', 'max:100', Rule::unique('pengguna', 'email')->ignore($user->id_user, 'id_user')],
             'password'     => ['nullable', 'string', 'min:6'],
             'status_aktif' => ['nullable', 'boolean'],
         ];
 
         if ($roleName === 'admin') {
-            $rules['username'] = ['required', 'string', 'max:50', Rule::unique('users', 'username')->ignore($user->id_user, 'id_user')];
+            $rules['username'] = ['required', 'string', 'max:50', Rule::unique('pengguna', 'username')->ignore($user->id_user, 'id_user')];
         } elseif ($roleName === 'dosen') {
             $rules['nip']        = [
                 'required', 'string', 'max:30',
                 Rule::unique('dosen_koordinator', 'nip')->ignore($user->dosenKoordinator?->nip, 'nip'),
-                Rule::unique('users', 'username')->ignore($user->id_user, 'id_user'),
+                Rule::unique('pengguna', 'username')->ignore($user->id_user, 'id_user'),
             ];
             $rules['nama_dosen'] = ['required', 'string', 'max:100'];
             $rules['no_hp']      = ['nullable', 'string', 'max:20'];
@@ -153,7 +153,7 @@ class UserController extends Controller
             $rules['nim']        = [
                 'required', 'string', 'max:20',
                 Rule::unique('mahasiswa', 'nim')->ignore($user->mahasiswa?->nim, 'nim'),
-                Rule::unique('users', 'nim')->ignore($user->id_user, 'id_user'),
+                Rule::unique('pengguna', 'nim')->ignore($user->id_user, 'id_user'),
             ];
             $rules['nama']       = ['required', 'string', 'max:100'];
             $rules['kode_prodi'] = ['required', 'exists:program_studi,kode_prodi'];
