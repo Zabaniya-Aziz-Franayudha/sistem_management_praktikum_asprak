@@ -1,158 +1,103 @@
 @extends('layouts.asprak')
 
 @section('title', 'Dashboard Asisten Praktikum')
-@section('subtitle', 'Pengelolaan pertemuan praktikum, presensi praktikan, koreksi tugas, dan honorarium')
+@section('subtitle', 'Ringkasan jadwal mengajar, kelas ampuan, dan pengumuman terbaru')
 
 @section('content')
-    <!-- Banner Identitas Asprak -->
-    <div class="bg-white p-6 rounded-lg border border-[#e3e3e0] shadow-2xs mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-            <div class="flex items-center gap-2">
-                <p class="text-xs text-[#706f6c]">Selamat bertugas,</p>
-                <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    Asprak Aktif
-                </span>
-            </div>
-            <h2 class="text-lg font-semibold text-[#1b1b18] mt-1">
-                {{ Auth::user()->mahasiswa->nama ?? 'Asisten Praktikum (' . Auth::user()->nim . ')' }}
-            </h2>
-            <p class="text-xs text-[#706f6c] mt-1">
-                NIM: <span class="font-medium text-[#1b1b18]">{{ Auth::user()->nim }}</span>
-                &bull; Rekening Pencairan:
-                <span class="font-medium text-[#1b1b18]">
-                    {{ $infoRekening ?? 'Belum dilengkapi' }}
-                </span>
-            </p>
+    <!-- Kartu Statistik -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-8">
+        <div class="bg-white rounded-lg border border-[#e3e3e0] shadow-2xs p-5">
+            <span class="text-xs text-[#706f6c] block">Kelas Ampuan Aktif</span>
+            <span class="text-2xl font-bold text-[#1b1b18] mt-1 block">{{ $totalKelas }}</span>
+            <span class="text-[11px] text-[#706f6c] mt-1 block">
+                {{ $tahunAktif ? "{$tahunAktif->tahun} ({$tahunAktif->semester})" : 'Periode Aktif' }}
+            </span>
         </div>
 
-        <div class="flex flex-wrap gap-2">
-            <a href="#" class="px-4 py-2 rounded-sm border border-[#19140035] hover:border-black bg-white text-[#1b1b18] text-xs font-medium">
-                Catat Presensi Masuk
-            </a>
-            <a href="#" class="px-4 py-2 rounded-sm bg-[#1b1b18] hover:bg-black text-white text-xs font-medium">
-                Input Berita Acara
-            </a>
+        <div class="bg-white rounded-lg border border-[#e3e3e0] shadow-2xs p-5">
+            <span class="text-xs text-[#706f6c] block">Total Praktikan Dibimbing</span>
+            <span class="text-2xl font-bold text-[#1b1b18] mt-1 block">{{ $totalPraktikan }}</span>
+            <span class="text-[11px] text-[#706f6c] mt-1 block">Mahasiswa aktif di seluruh shift</span>
+        </div>
+
+        <div class="bg-white rounded-lg border border-[#e3e3e0] shadow-2xs p-5">
+            <span class="text-xs text-[#706f6c] block">Sesi Pertemuan Terlaksana</span>
+            <span class="text-2xl font-bold text-[#1b1b18] mt-1 block">{{ $totalPertemuan }}</span>
+            <span class="text-[11px] text-[#706f6c] mt-1 block">Akumulasi berita acara sesi</span>
         </div>
     </div>
 
-    <!-- Kartu Statistik Asprak -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <div class="bg-white p-5 rounded-lg border border-[#e3e3e0] shadow-2xs">
-            <p class="text-xs font-medium text-[#706f6c]">Shift Praktikum Diampu</p>
-            <div class="mt-2 flex items-baseline justify-between">
-                <h3 class="text-2xl font-semibold text-[#1b1b18]">{{ $totalShift ?? 0 }}</h3>
-                <span class="text-xs text-[#706f6c]">Kelas / Shift</span>
-            </div>
-        </div>
-
-        <div class="bg-white p-5 rounded-lg border border-[#e3e3e0] shadow-2xs">
-            <p class="text-xs font-medium text-[#706f6c]">Pertemuan Tervalidasi</p>
-            <div class="mt-2 flex items-baseline justify-between">
-                <h3 class="text-2xl font-semibold text-[#1b1b18]">{{ $pertemuanValid ?? 0 }}</h3>
-                <span class="text-xs text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">Sesi</span>
-            </div>
-        </div>
-
-        <div class="bg-white p-5 rounded-lg border border-[#e3e3e0] shadow-2xs">
-            <p class="text-xs font-medium text-[#706f6c]">Tugas Perlu Dikoreksi</p>
-            <div class="mt-2 flex items-baseline justify-between">
-                <h3 class="text-2xl font-semibold text-[#1b1b18]">{{ $belumDikoreksi ?? 0 }}</h3>
-                <span class="text-xs text-amber-700 bg-amber-50 px-2 py-0.5 rounded">Submission</span>
-            </div>
-        </div>
-
-        <div class="bg-white p-5 rounded-lg border border-[#e3e3e0] shadow-2xs">
-            <p class="text-xs font-medium text-[#706f6c]">Estimasi Honor Bulan Ini</p>
-            <div class="mt-2 flex items-baseline justify-between">
-                <h3 class="text-2xl font-semibold text-[#1b1b18]">{{ $estimasiHonor ?? 'Rp 0' }}</h3>
-                <span class="text-xs text-[#706f6c]">Akumulasi</span>
-            </div>
-        </div>
-    </div>
-
-    <!-- Dua Kolom Operasional Asprak -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <!-- Kolom Kiri (2/3): Alur Tugas Mingguan Asprak -->
-        <div class="lg:col-span-2 bg-white rounded-lg border border-[#e3e3e0] shadow-2xs overflow-hidden">
+        <!-- Jadwal Kelas Ampuan (2/3) -->
+        <div class="lg:col-span-2 bg-white rounded-lg border border-[#e3e3e0] shadow-2xs overflow-x-auto h-fit">
             <div class="px-6 py-4 border-b border-[#e3e3e0] flex items-center justify-between">
-                <div>
-                    <h3 class="text-sm font-semibold text-[#1b1b18]">Operasional Praktikum Mingguan</h3>
-                    <p class="text-xs text-[#706f6c] mt-0.5">Tahapan yang dikerjakan asisten setiap sesi praktikum berlangsung.</p>
-                </div>
+                <h3 class="text-sm font-semibold text-[#1b1b18]">Jadwal Mengajar Praktikum</h3>
+                <a href="{{ route('asprak.kelas.index') }}" class="text-xs font-medium text-[#1b1b18] underline">
+                    Semua Kelas &rarr;
+                </a>
             </div>
 
-            <div class="divide-y divide-[#e3e3e0]">
-                <div class="px-6 py-4 flex items-center justify-between hover:bg-[#FDFDFC]">
-                    <div>
-                        <p class="text-sm font-medium text-[#1b1b18]">1. Presensi Kehadiran Asprak &amp; Praktikan</p>
-                        <p class="text-xs text-[#706f6c]">Catat jam masuk/keluar asisten serta status kehadiran mahasiswa tiap pertemuan.</p>
-                    </div>
-                    <a href="#" class="px-4 py-1.5 rounded-sm border border-[#19140035] hover:border-black text-xs font-medium shrink-0">
-                        Buka Presensi
-                    </a>
-                </div>
-
-                <div class="px-6 py-4 flex items-center justify-between hover:bg-[#FDFDFC]">
-                    <div>
-                        <p class="text-sm font-medium text-[#1b1b18]">2. Pengisian Berita Acara Pertemuan</p>
-                        <p class="text-xs text-[#706f6c]">Catat ringkasan materi dan jalannya praktikum untuk divalidasi Dosen Koordinator.</p>
-                    </div>
-                    <a href="#" class="px-4 py-1.5 rounded-sm border border-[#19140035] hover:border-black text-xs font-medium shrink-0">
-                        Isi Laporan
-                    </a>
-                </div>
-
-                <div class="px-6 py-4 flex items-center justify-between hover:bg-[#FDFDFC]">
-                    <div>
-                        <p class="text-sm font-medium text-[#1b1b18]">3. Unggah Modul &amp; Buat Tugas Praktikum</p>
-                        <p class="text-xs text-[#706f6c]">Bagikan file modul pertemuan dan atur tenggat pengumpulan tugas praktikan.</p>
-                    </div>
-                    <a href="#" class="px-4 py-1.5 rounded-sm border border-[#19140035] hover:border-black text-xs font-medium shrink-0">
-                        Kelola Modul
-                    </a>
-                </div>
-
-                <div class="px-6 py-4 flex items-center justify-between hover:bg-[#FDFDFC]">
-                    <div>
-                        <p class="text-sm font-medium text-[#1b1b18]">4. Koreksi Jawaban &amp; Input Nilai Mentah</p>
-                        <p class="text-xs text-[#706f6c]">Periksa file jawaban yang dikumpulkan praktikan dan berikan catatan koreksi.</p>
-                    </div>
-                    <a href="#" class="px-4 py-1.5 rounded-sm border border-[#19140035] hover:border-black text-xs font-medium shrink-0">
-                        Koreksi Tugas
-                    </a>
-                </div>
-            </div>
+            <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                    <tr class="border-b border-[#e3e3e0] bg-[#FDFDFC] text-[#706f6c] uppercase tracking-wider text-[11px]">
+                        <th class="py-3 px-5 font-semibold">Mata Kuliah &amp; Kelas</th>
+                        <th class="py-3 px-5 font-semibold">Jadwal &amp; Lab</th>
+                        <th class="py-3 px-5 font-semibold">Peran</th>
+                        <th class="py-3 px-5 font-semibold text-right">Praktikan</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-[#e3e3e0]">
+                    @forelse ($penugasans as $tugas)
+                        @php $k = $tugas->kelasPraktikum; @endphp
+                        <tr class="hover:bg-[#FDFDFC]">
+                            <td class="py-3.5 px-5">
+                                <a href="{{ route('asprak.kelas.show', $k) }}" class="font-semibold text-[#1b1b18] hover:underline block">
+                                    {{ $k->kode_mk }} &mdash; {{ $k->nama_kelas }}
+                                </a>
+                                <span class="text-[11px] text-[#706f6c]">{{ $k->mataKuliah->nama_mk ?? '-' }}</span>
+                            </td>
+                            <td class="py-3.5 px-5 whitespace-nowrap">
+                                <span class="font-medium text-[#1b1b18] block">
+                                    {{ $k->hari }}, {{ substr($k->jam_mulai, 0, 5) }}&ndash;{{ substr($k->jam_selesai, 0, 5) }}
+                                </span>
+                                <span class="text-[11px] text-[#706f6c]">{{ $k->kode_lab }}</span>
+                            </td>
+                            <td class="py-3.5 px-5 whitespace-nowrap">
+                                <span class="px-2 py-0.5 rounded text-[11px] {{ $tugas->peran_asisten === 'Koordinator Asprak' ? 'bg-[#1b1b18] text-white font-medium' : 'bg-[#f4f4f1] text-[#1b1b18] border border-[#e3e3e0]' }}">
+                                    {{ $tugas->peran_asisten }}
+                                </span>
+                            </td>
+                            <td class="py-3.5 px-5 text-right font-semibold text-[#1b1b18] whitespace-nowrap">
+                                {{ $k->peserta_praktikum_count }}/{{ $k->kuota_kelas }}
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="py-8 text-center text-[#706f6c]">
+                                Anda belum memiliki penugasan kelas praktikum aktif pada semester ini.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
 
-        <!-- Kolom Kanan (1/3): Jadwal Shift & Status Pencairan Honor -->
-        <div class="space-y-6">
-            <div class="bg-white rounded-lg border border-[#e3e3e0] shadow-2xs overflow-hidden">
-                <div class="px-6 py-4 border-b border-[#e3e3e0] flex items-center justify-between">
-                    <h3 class="text-sm font-semibold text-[#1b1b18]">Jadwal Shift Mengajar</h3>
-                    <a href="#" class="text-xs text-[#706f6c] hover:text-[#1b1b18] underline">Tukar Shift</a>
-                </div>
-                <div class="p-6 text-center text-xs text-[#706f6c]">
-                    Belum ada penugasan shift praktikum aktif pada semester ini.
-                </div>
-            </div>
+        <!-- Pengumuman (1/3) -->
+        <div class="bg-white rounded-lg border border-[#e3e3e0] shadow-2xs p-6 h-fit">
+            <h3 class="text-sm font-semibold text-[#1b1b18] mb-4">Pengumuman Terbaru</h3>
 
-            <div class="bg-white rounded-lg border border-[#e3e3e0] shadow-2xs overflow-hidden">
-                <div class="px-6 py-4 border-b border-[#e3e3e0]">
-                    <h3 class="text-sm font-semibold text-[#1b1b18]">Status Honorarium Terakhir</h3>
-                </div>
-                <div class="p-6">
-                    <div class="flex items-center justify-between text-xs mb-2">
-                        <span class="text-[#706f6c]">Periode</span>
-                        <span class="font-medium text-[#1b1b18]">{{ now()->translatedFormat('F Y') }}</span>
+            <div class="space-y-4">
+                @forelse ($pengumumans as $info)
+                    <div class="pb-4 border-b border-[#e3e3e0] last:border-b-0 last:pb-0">
+                        <span class="text-[10px] font-medium text-[#706f6c] block">
+                            {{ $info->tanggal_posting?->format('d M Y') }} &bull; {{ $info->target_peran }}
+                        </span>
+                        <h4 class="text-xs font-semibold text-[#1b1b18] mt-0.5">{{ $info->judul }}</h4>
+                        <p class="text-[11px] text-[#706f6c] mt-1 line-clamp-3">{{ $info->isi_informasi }}</p>
                     </div>
-                    <div class="flex items-center justify-between text-xs mb-4">
-                        <span class="text-[#706f6c]">Status Pencairan</span>
-                        <span class="px-2 py-0.5 rounded bg-[#f4f4f1] text-[#706f6c]">Menunggu Rekap</span>
-                    </div>
-                    <a href="#" class="block text-center w-full py-2 rounded-sm border border-[#19140035] hover:border-black text-xs font-medium text-[#1b1b18]">
-                        Lengkapi Data Rekening
-                    </a>
-                </div>
+                @empty
+                    <p class="text-xs text-[#706f6c]">Belum ada pengumuman terbaru.</p>
+                @endforelse
             </div>
         </div>
     </div>

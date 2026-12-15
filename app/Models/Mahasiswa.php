@@ -86,6 +86,11 @@ class Mahasiswa extends Model
         return $this->hasMany(PesertaPraktikum::class, 'nim', 'nim');
     }
 
+    public function presensiAsprak()
+    {
+        return $this->hasMany(PresensiAsprak::class, 'nim', 'nim');
+    }
+
     public function sertifikatAsprak()
     {
         return $this->hasMany(SertifikatAsprak::class, 'nim', 'nim');

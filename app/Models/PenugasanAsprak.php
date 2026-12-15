@@ -19,13 +19,13 @@ class PenugasanAsprak extends Model
         'status_tugas',
     ];
 
-    public function mahasiswa()
-    {
-        return $this->belongsTo(Mahasiswa::class, 'nim', 'nim');
-    }
-
     public function kelasPraktikum()
     {
         return $this->belongsTo(KelasPraktikum::class, 'id_kelas', 'id_kelas');
+    }
+
+    public function mahasiswa()
+    {
+        return $this->belongsTo(Mahasiswa::class, 'nim', 'nim');
     }
 }

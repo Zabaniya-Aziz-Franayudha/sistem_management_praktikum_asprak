@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -24,6 +25,11 @@ class PesertaPraktikum extends Model
         return [
             'tanggal_daftar' => 'date',
         ];
+    }
+
+    public function scopeAktif(Builder $query): Builder
+    {
+        return $query->where('status_keaktifan', 'Aktif');
     }
 
     public function mahasiswa()

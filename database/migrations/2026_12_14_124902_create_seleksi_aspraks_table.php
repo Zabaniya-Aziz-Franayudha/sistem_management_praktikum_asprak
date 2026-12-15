@@ -17,9 +17,6 @@ return new class extends Migration
             $table->date('tanggal_lamar');
             $table->string('file_cv');
             $table->string('file_transkrip');
-            $table->decimal('nilai_tes_tulis', 5, 2)->nullable();
-            $table->decimal('nilai_wawancara', 5, 2)->nullable();
-            $table->decimal('nilai_akhir', 5, 2)->nullable();
             $table->text('catatan_penguji')->nullable();
             $table->enum('status_seleksi', ['Menunggu', 'Lulus Administrasi', 'Diterima', 'Ditolak'])
                   ->default('Menunggu');

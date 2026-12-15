@@ -24,8 +24,8 @@ class LowonganAsprak extends Model
     protected function casts(): array
     {
         return [
-            'kuota' => 'integer',
-            'tanggal_buka' => 'date',
+            'kuota'         => 'integer',
+            'tanggal_buka'  => 'date',
             'tanggal_tutup' => 'date',
         ];
     }
@@ -40,8 +40,28 @@ class LowonganAsprak extends Model
         return $this->belongsTo(TahunAkademik::class, 'id_tahun_akademik', 'id_tahun_akademik');
     }
 
-    public function lamaranAsprak()
+    public function seleksiAsprak()
     {
-        return $this->hasMany(LamaranAsprak::class, 'id_lowongan', 'id_lowongan');
+        return $this->hasMany(SeleksiAsprak::class, 'id_lowongan', 'id_lowongan');
+    }
+
+    public function pelamar()
+    {
+        return $this->belongsToMany(
+            Mahasiswa::class,
+            'seleksi_asprak',
+            'id_lowongan',
+            'nim'
+        )->withPivot([
+            'id_seleksi',
+            'tanggal_lamar',
+            'file_cv',
+            'file_transkrip',
+            'nilai_tes_tulis',
+            'nilai_wawancara',
+            'nilai_akhir',
+            'catatan_penguji',
+            'status_seleksi',
+        ])->withTimestamps();
     }
 }

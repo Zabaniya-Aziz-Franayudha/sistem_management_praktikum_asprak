@@ -30,9 +30,4 @@ class NilaiAkhir extends Model
     {
         return $this->belongsTo(PesertaPraktikum::class, 'id_peserta', 'id_peserta');
     }
-
-    public function bandingNilai()
-    {
-        return $this->hasMany(BandingNilai::class, 'id_nilai_akhir', 'id_nilai_akhir');
-    }
 }

@@ -18,9 +18,6 @@ class SeleksiAsprak extends Model
         'tanggal_lamar',
         'file_cv',
         'file_transkrip',
-        'nilai_tes_tulis',
-        'nilai_wawancara',
-        'nilai_akhir',
         'catatan_penguji',
         'status_seleksi',
     ];
@@ -29,9 +26,6 @@ class SeleksiAsprak extends Model
     {
         return [
             'tanggal_lamar'   => 'date',
-            'nilai_tes_tulis' => 'decimal:2',
-            'nilai_wawancara' => 'decimal:2',
-            'nilai_akhir'     => 'decimal:2',
         ];
     }
 
