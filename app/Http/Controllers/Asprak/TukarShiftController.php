@@ -35,24 +35,23 @@ class TukarShiftController extends Controller
             ->whereHas('kelasPraktikum', fn ($q) => $q->whereIn('kode_mk', $kodeMkSaya))
             ->get();
 
-        // Riwayat pengajuan keluar (saya sebagai pengaju)
+        // Riwayat pengajuan keluar (saya sebagai pengaju Asprak)
         $pengajuanSaya = PengajuanTukarShift::with([
             'pengganti',
             'kelasAsal.mataKuliah',
             'kelasTujuan.mataKuliah',
         ])
-            ->where('jenis_tukar', 'Asprak')
+            ->whereNotNull('nim_pengganti')
             ->where('nim_pengaju', $mahasiswa->nim)
             ->latest('id_tukar_shift')
             ->get();
 
-        // Permintaan masuk (saya ditunjuk sebagai pengganti)
+        // Permintaan masuk (saya ditunjuk sebagai Asprak pengganti)
         $permintaanMasuk = PengajuanTukarShift::with([
             'pengaju',
             'kelasAsal.mataKuliah',
             'kelasTujuan.mataKuliah',
         ])
-            ->where('jenis_tukar', 'Asprak')
             ->where('nim_pengganti', $mahasiswa->nim)
             ->latest('id_tukar_shift')
             ->get();
@@ -73,6 +72,7 @@ class TukarShiftController extends Controller
         $validated = $request->validate([
             'id_kelas_asal'       => ['required', 'exists:kelas_praktikum,id_kelas'],
             'penugasan_pengganti' => ['required', 'exists:penugasan_asprak,id_penugasan'],
+            'jenis_tukar'         => ['nullable', 'in:Tukar Permanen,Tukar Sementara / Pengganti'],
             'alasan'              => ['required', 'string', 'max:500'],
         ]);
 
@@ -107,12 +107,15 @@ class TukarShiftController extends Controller
             ]);
         }
 
+        $jenisTukar = $validated['jenis_tukar']
+            ?? ($kelasAsal->id_kelas !== $tugasTujuan->id_kelas ? 'Tukar Permanen' : 'Tukar Sementara / Pengganti');
+
         PengajuanTukarShift::create([
             'nim_pengaju'        => $mahasiswa->nim,
             'nim_pengganti'      => $tugasTujuan->nim,
             'id_kelas_asal'      => $kelasAsal->id_kelas,
             'id_kelas_tujuan'    => $tugasTujuan->id_kelas,
-            'jenis_tukar'        => 'Asprak',
+            'jenis_tukar'        => $jenisTukar,
             'alasan'             => $validated['alasan'],
             'tanggal_pengajuan'  => now()->toDateString(),
             'status_persetujuan' => 'Menunggu',
@@ -126,11 +129,7 @@ class TukarShiftController extends Controller
         $mahasiswa = Auth::user()->mahasiswa;
         abort_if(! $mahasiswa, 403);
 
-        abort_if(
-            $pengajuanTukarShift->jenis_tukar !== 'Asprak' ||
-            $pengajuanTukarShift->nim_pengganti !== $mahasiswa->nim,
-            403
-        );
+        abort_if($pengajuanTukarShift->nim_pengganti !== $mahasiswa->nim, 403);
 
         if ($pengajuanTukarShift->status_persetujuan !== 'Menunggu') {
             return back()->withErrors(['error' => 'Pengajuan ini sudah diproses sebelumnya.']);
@@ -145,7 +144,7 @@ class TukarShiftController extends Controller
                 'status_persetujuan' => $validated['aksi'],
             ]);
 
-            // Jika disetujui dan kelas berbeda, tukar id_kelas pada penugasan_asprak aktif
+            // Jika disetujui dan kelas berbeda (tukar permanen), tukar id_kelas pada penugasan_asprak aktif
             if ($validated['aksi'] === 'Disetujui' && $pengajuanTukarShift->id_kelas_asal !== $pengajuanTukarShift->id_kelas_tujuan) {
                 $tugasPengaju = PenugasanAsprak::where('nim', $pengajuanTukarShift->nim_pengaju)
                     ->where('id_kelas', $pengajuanTukarShift->id_kelas_asal)
@@ -173,7 +172,7 @@ class TukarShiftController extends Controller
         abort_if(! $mahasiswa, 403);
 
         abort_if(
-            $pengajuanTukarShift->jenis_tukar !== 'Asprak' ||
+            is_null($pengajuanTukarShift->nim_pengganti) ||
             $pengajuanTukarShift->nim_pengaju !== $mahasiswa->nim,
             403
         );

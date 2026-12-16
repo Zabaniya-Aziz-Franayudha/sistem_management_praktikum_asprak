@@ -44,8 +44,18 @@
                 @forelse ($pengajuans as $item)
                     <tr class="hover:bg-[#FDFDFC]">
                         <td class="py-3.5 px-5">
-                            <span class="font-semibold text-[#1b1b18] block">{{ $item->mahasiswa->nama ?? '-' }}</span>
-                            <span class="text-[11px] text-[#706f6c]">{{ $item->nim }}</span>
+                            <div class="flex items-center gap-1.5">
+                                <span class="font-semibold text-[#1b1b18]">{{ $item->pengaju->nama ?? '-' }}</span>
+                                <span class="px-1.5 py-0.5 rounded text-[10px] font-medium {{ $item->nim_pengganti ? 'bg-purple-50 text-purple-700 border border-purple-200' : 'bg-blue-50 text-blue-700 border border-blue-200' }}">
+                                    {{ $item->nim_pengganti ? 'Asprak' : 'Praktikan' }}
+                                </span>
+                            </div>
+                            <span class="text-[11px] text-[#706f6c] block">{{ $item->nim_pengaju }}</span>
+                            @if ($item->nim_pengganti)
+                                <span class="text-[11px] text-[#706f6c] block mt-0.5">
+                                    Pengganti: <strong class="text-[#1b1b18]">{{ $item->pengganti->nama ?? $item->nim_pengganti }}</strong>
+                                </span>
+                            @endif
                         </td>
                         <td class="py-3.5 px-5">
                             <span class="font-semibold text-[#1b1b18] block">{{ $item->kelasAsal->kode_mk ?? '-' }} &mdash; {{ $item->kelasAsal->mataKuliah->nama_mk ?? '-' }}</span>
@@ -58,23 +68,23 @@
                         <td class="py-3.5 px-5 text-[#706f6c] max-w-xs">{{ $item->alasan }}</td>
                         <td class="py-3.5 px-5 whitespace-nowrap">
                             @php
-                                $badge = match($item->status_pengajuan) {
+                                $badge = match($item->status_persetujuan) {
                                     'Disetujui' => 'bg-emerald-50 text-emerald-700 border border-emerald-200',
                                     'Ditolak'   => 'bg-red-50 text-red-700 border border-red-200',
                                     default     => 'bg-amber-50 text-amber-800 border border-amber-200',
                                 };
                             @endphp
                             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium {{ $badge }}">
-                                {{ $item->status_pengajuan }}
+                                {{ $item->status_persetujuan }}
                             </span>
                         </td>
                         <td class="py-3.5 px-5 text-right whitespace-nowrap">
-                            @if ($item->status_pengajuan === 'Menunggu')
+                            @if ($item->status_persetujuan === 'Menunggu')
                                 <div class="inline-flex items-center gap-1.5">
                                     <form action="{{ route('dosen.tukar-shift.update', $item) }}" method="POST">
                                         @csrf
                                         @method('PATCH')
-                                        <input type="hidden" name="status_pengajuan" value="Disetujui">
+                                        <input type="hidden" name="status_persetujuan" value="Disetujui">
                                         <button type="submit" class="px-3 py-1 rounded-sm bg-emerald-600 hover:bg-emerald-700 text-white font-medium cursor-pointer">
                                             Setujui
                                         </button>
@@ -82,7 +92,7 @@
                                     <form action="{{ route('dosen.tukar-shift.update', $item) }}" method="POST">
                                         @csrf
                                         @method('PATCH')
-                                        <input type="hidden" name="status_pengajuan" value="Ditolak">
+                                        <input type="hidden" name="status_persetujuan" value="Ditolak">
                                         <button type="submit" class="px-3 py-1 rounded-sm border border-red-200 text-red-600 hover:bg-red-50 font-medium cursor-pointer">
                                             Tolak
                                         </button>

@@ -62,7 +62,7 @@ class PenugasanAsprakController extends Controller
         $validated = $request->validate([
             'id_kelas'      => ['required', 'exists:kelas_praktikum,id_kelas'],
             'nim'           => ['required', 'exists:mahasiswa,nim'],
-            'peran_asisten' => ['required', 'in:Koordinator Asprak,Asisten Pengajar'],
+            'peran_asisten' => ['required', 'in:Koordinator Asprak,Asisten Pendamping'],
         ]);
 
         $kelas = KelasPraktikum::where('id_kelas', $validated['id_kelas'])
@@ -104,8 +104,8 @@ class PenugasanAsprakController extends Controller
         abort_if($penugasanAsprak->kelasPraktikum?->nip !== $dosen->nip, 403);
 
         $validated = $request->validate([
-            'peran_asisten' => ['required', 'in:Koordinator Asprak,Asisten Pengajar'],
-            'status_tugas'  => ['required', 'in:Aktif,Nonaktif'],
+            'peran_asisten' => ['required', 'in:Koordinator Asprak,Asisten Pendamping'],
+            'status_tugas'  => ['required', 'in:Aktif,Selesai,Digantikan'],
         ]);
 
         $penugasanAsprak->update($validated);

@@ -143,7 +143,7 @@ class InhalBandingController extends Controller
         abort_if($nilaiAkhir->pesertaPraktikum?->nim !== $mahasiswa->nim, 403);
 
         $sedangProses = BandingNilai::where('id_nilai_akhir', $nilaiAkhir->id_nilai_akhir)
-            ->where('status_banding', 'Menunggu')
+            ->whereIn('status_banding', ['Diajukan', 'Diproses'])
             ->exists();
 
         if ($sedangProses) {
@@ -157,7 +157,7 @@ class InhalBandingController extends Controller
             'alasan_banding' => $validated['alasan_banding'],
             'nilai_awal'     => $nilaiAkhir->total_angka,
             'nilai_revisi'   => null,
-            'status_banding' => 'Menunggu',
+            'status_banding' => 'Diajukan',
         ]);
 
         return back()->with('success', 'Pengajuan banding nilai akhir berhasil dikirim ke Dosen Koordinator.');

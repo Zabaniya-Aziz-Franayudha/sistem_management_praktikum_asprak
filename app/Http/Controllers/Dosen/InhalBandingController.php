@@ -79,14 +79,14 @@ class InhalBandingController extends Controller
         abort_if($peserta?->kelasPraktikum?->nip !== $dosen->nip, 403);
 
         $validated = $request->validate([
-            'status_banding' => ['required', 'in:Diterima,Ditolak'],
-            'nilai_revisi'   => ['nullable', 'numeric', 'min:0', 'max:100', 'required_if:status_banding,Diterima'],
+            'status_banding' => ['required', 'in:Diproses,Disetujui,Ditolak'],
+            'nilai_revisi'   => ['nullable', 'numeric', 'min:0', 'max:100', 'required_if:status_banding,Disetujui'],
         ], [
-            'nilai_revisi.required_if' => 'Masukkan nilai revisi jika pengajuan banding diterima.',
+            'nilai_revisi.required_if' => 'Masukkan nilai revisi jika pengajuan banding disetujui.',
         ]);
 
         DB::transaction(function () use ($bandingNilai, $validated) {
-            $nilaiRevisi = $validated['status_banding'] === 'Diterima'
+            $nilaiRevisi = $validated['status_banding'] === 'Disetujui'
                 ? (float) $validated['nilai_revisi']
                 : null;
 
@@ -95,7 +95,7 @@ class InhalBandingController extends Controller
                 'nilai_revisi'   => $nilaiRevisi,
             ]);
 
-            if ($validated['status_banding'] === 'Diterima' && ! is_null($nilaiRevisi) && $bandingNilai->nilaiAkhir) {
+            if ($validated['status_banding'] === 'Disetujui' && ! is_null($nilaiRevisi) && $bandingNilai->nilaiAkhir) {
                 [$huruf, $status] = match (true) {
                     $nilaiRevisi >= 85 => ['A', 'Lulus'],
                     $nilaiRevisi >= 80 => ['A-', 'Lulus'],

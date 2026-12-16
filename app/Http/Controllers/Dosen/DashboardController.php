@@ -51,7 +51,7 @@ class DashboardController extends Controller
             ->whereIn('status_seleksi', ['Menunggu', 'Lulus Administrasi'])
             ->count();
 
-        $menungguTukarShift = PengajuanTukarShift::where('jenis_tukar', 'Praktikan')
+        $menungguTukarShift = PengajuanTukarShift::whereNull('nim_pengganti')
             ->whereIn('id_kelas_asal', $kelasIds)
             ->where('status_persetujuan', 'Menunggu')
             ->count();

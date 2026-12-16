@@ -46,6 +46,7 @@ use App\Http\Controllers\Mahasiswa\TukarShiftController as MahasiswaTukarShiftCo
 use App\Http\Controllers\Mahasiswa\TugasNilaiController as MahasiswaTugasNilaiController;
 use App\Http\Controllers\Mahasiswa\InhalBandingController as MahasiswaInhalBandingController;
 use App\Http\Controllers\Mahasiswa\LamaranSayaController;
+use App\Http\Controllers\Mahasiswa\DashboardController as MahasiswaDashboardController;
 
 // Models
 use App\Models\MataKuliah;
@@ -248,9 +249,7 @@ Route::middleware(['auth', 'role:asprak'])->prefix('asprak')->name('asprak.')->g
 
 // Group Route Mahasiswa / Praktikan
 Route::middleware(['auth', 'role:mahasiswa'])->prefix('mahasiswa')->name('mahasiswa.')->group(function () {
-    Route::get('/dashboard', function () {
-        return view('mahasiswa.index');
-    })->name('dashboard');
+    Route::get('/dashboard', [MahasiswaDashboardController::class, 'index'])->name('dashboard');
 
     // Riwayat Nilai Prasyarat
     Route::get('riwayat-nilai', [RiwayatNilaiController::class, 'index'])->name('riwayat-nilai.index');

@@ -56,14 +56,18 @@
                             </span>
                         </td>
                         <td class="py-3.5 px-5 text-right whitespace-nowrap">
-                            <form action="{{ route('mahasiswa.kelas-praktikum.batal', $peserta) }}" method="POST"
-                                  onsubmit="return confirm('Batalkan pendaftaran kelas {{ $k->kode_mk }} ({{ $k->nama_kelas }})?')">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="text-red-600 hover:underline font-medium cursor-pointer">
-                                    Batalkan
-                                </button>
-                            </form>
+                            @if ($peserta->status_keaktifan === 'Aktif')
+                                <form action="{{ route('mahasiswa.kelas-praktikum.batal', $peserta) }}" method="POST"
+                                      onsubmit="return confirm('Batalkan pendaftaran kelas {{ $k->kode_mk }} ({{ $k->nama_kelas }})?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="text-red-600 hover:underline font-medium cursor-pointer">
+                                        Batalkan
+                                    </button>
+                                </form>
+                            @else
+                                <span class="text-[#706f6c]">{{ $peserta->status_keaktifan }}</span>
+                            @endif
                         </td>
                     </tr>
                 @empty
@@ -101,59 +105,60 @@
                     <th class="py-3 px-5 font-semibold">Mata Kuliah &amp; Kelas</th>
                     <th class="py-3 px-5 font-semibold">Hari &amp; Jam</th>
                     <th class="py-3 px-5 font-semibold">Ruang Lab</th>
-                    <th class="py-3 px-5 font-semibold">Tanggal Daftar &amp; Status</th>
+                    <th class="py-3 px-5 font-semibold">Kuota Terisi</th>
                     <th class="py-3 px-5 font-semibold text-right">Aksi</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-[#e3e3e0]">
-                @forelse ($kelasSaya as $peserta)
+                @forelse ($kelasTersedia as $kelas)
                     @php
-                        $k = $peserta->kelasPraktikum;
-                        $badgeStatus = match($peserta->status_keaktifan) {
-                            'Lulus'             => 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-                            'Tidak Lulus',
-                            'Mengundurkan Diri' => 'bg-red-50 text-red-700 border border-red-200',
-                            default             => 'bg-blue-50 text-blue-700 border border-blue-200',
-                        };
+                        $terisi = $kelas->peserta_praktikum_count ?? 0;
+                        $penuh  = $terisi >= $kelas->kuota_kelas;
+                        $sudahAmbilMk = in_array($kelas->kode_mk, $mkSudahDiambil ?? []);
                     @endphp
                     <tr class="hover:bg-[#FDFDFC]">
                         <td class="py-3.5 px-5">
-                            <span class="font-semibold text-[#1b1b18] block">{{ $k->kode_mk }} &mdash; {{ $k->nama_kelas }}</span>
-                            <span class="text-[11px] text-[#706f6c]">{{ $k->mataKuliah->nama_mk ?? '-' }}</span>
+                            <span class="font-semibold text-[#1b1b18] block">{{ $kelas->kode_mk }} &mdash; {{ $kelas->nama_kelas }}</span>
+                            <span class="text-[11px] text-[#706f6c]">
+                                {{ $kelas->mataKuliah->nama_mk ?? '-' }} &bull; Dosen: {{ $kelas->dosenKoordinator->nama_dosen ?? '-' }}
+                            </span>
                         </td>
                         <td class="py-3.5 px-5 font-medium text-[#1b1b18] whitespace-nowrap">
-                            {{ $k->hari }}, {{ substr($k->jam_mulai, 0, 5) }}&ndash;{{ substr($k->jam_selesai, 0, 5) }}
+                            {{ $kelas->hari }}, {{ substr($kelas->jam_mulai, 0, 5) }}&ndash;{{ substr($kelas->jam_selesai, 0, 5) }}
                         </td>
                         <td class="py-3.5 px-5 text-[#1b1b18] whitespace-nowrap">
-                            {{ $k->kode_lab }} ({{ $k->ruangLaboratorium->nama_lab ?? '-' }})
+                            {{ $kelas->kode_lab }} ({{ $kelas->ruangLaboratorium->nama_lab ?? '-' }})
                         </td>
                         <td class="py-3.5 px-5 whitespace-nowrap">
-                            <span class="text-[11px] text-[#706f6c] block mb-1">
-                                Daftar: {{ $peserta->tanggal_daftar?->format('d M Y') ?? '-' }}
+                            <span class="font-semibold {{ $penuh ? 'text-red-600' : 'text-[#1b1b18]' }}">
+                                {{ $terisi }} / {{ $kelas->kuota_kelas }}
                             </span>
-                            <span class="px-2 py-0.5 rounded-full text-[11px] font-medium {{ $badgeStatus }}">
-                                {{ $peserta->status_keaktifan }}
-                            </span>
+                            <span class="text-[11px] text-[#706f6c] block">Mahasiswa</span>
                         </td>
                         <td class="py-3.5 px-5 text-right whitespace-nowrap">
-                            @if ($peserta->status_keaktifan === 'Aktif')
-                                <form action="{{ route('mahasiswa.kelas-praktikum.batal', $peserta) }}" method="POST"
-                                      onsubmit="return confirm('Batalkan pendaftaran kelas {{ $k->kode_mk }} ({{ $k->nama_kelas }})?')">
+                            @if ($sudahAmbilMk)
+                                <span class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    MK Terdaftar
+                                </span>
+                            @elseif ($penuh)
+                                <span class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-red-50 text-red-700 border border-red-200">
+                                    Kuota Penuh
+                                </span>
+                            @else
+                                <form action="{{ route('mahasiswa.kelas-praktikum.daftar', $kelas) }}" method="POST"
+                                      onsubmit="return confirm('Daftar ke kelas {{ $kelas->kode_mk }} ({{ $kelas->nama_kelas }})?')">
                                     @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="text-red-600 hover:underline font-medium cursor-pointer">
-                                        Batalkan
+                                    <button type="submit" class="px-3.5 py-1.5 rounded-sm bg-[#1b1b18] hover:bg-black text-white font-medium cursor-pointer">
+                                        Daftar Kelas
                                     </button>
                                 </form>
-                            @else
-                                <span class="text-[#706f6c]">-</span>
                             @endif
                         </td>
                     </tr>
                 @empty
                     <tr>
                         <td colspan="5" class="py-7 text-center text-[#706f6c]">
-                            Anda belum mendaftar pada kelas praktikum mana pun di semester ini.
+                            Belum ada kelas praktikum yang dibuka pada periode aktif ini.
                         </td>
                     </tr>
                 @endforelse

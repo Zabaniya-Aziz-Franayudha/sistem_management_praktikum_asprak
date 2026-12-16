@@ -16,7 +16,7 @@
         <!-- Form Generate Honorarium (1/3) -->
         <div class="bg-white rounded-lg border border-[#e3e3e0] shadow-2xs p-6 h-fit">
             <h3 class="text-sm font-semibold text-[#1b1b18] mb-1">Kalkulasi Honorarium Bulanan</h3>
-            <p class="text-xs text-[#706f6c] mb-4">Menghitung otomatis jumlah sesi berstatus <strong>Valid</strong> pada presensi Asprak.</p>
+            <p class="text-xs text-[#706f6c] mb-4">Menghitung otomatis jumlah sesi berstatus <strong>Disetujui</strong> pada presensi Asprak.</p>
 
             <form method="POST" action="{{ route('admin.honorarium.generate') }}" class="space-y-4 text-xs">
                 @csrf
@@ -74,8 +74,9 @@
                     <select name="status" onchange="this.form.submit()"
                             class="px-3 py-1.5 rounded-md border border-[#e3e3e0] bg-white">
                         <option value="">Semua Status</option>
-                        <option value="Belum Cair" {{ request('status') === 'Belum Cair' ? 'selected' : '' }}>Belum Cair</option>
-                        <option value="Sudah Cair" {{ request('status') === 'Sudah Cair' ? 'selected' : '' }}>Sudah Cair</option>
+                        <option value="Draft" {{ request('status') === 'Draft' ? 'selected' : '' }}>Draft</option>
+                        <option value="Diajukan" {{ request('status') === 'Diajukan' ? 'selected' : '' }}>Diajukan</option>
+                        <option value="Dicairkan" {{ request('status') === 'Dicairkan' ? 'selected' : '' }}>Dicairkan</option>
                     </select>
                 </form>
             </div>
@@ -98,8 +99,8 @@
                             <td class="py-3.5 px-5">
                                 <span class="font-semibold text-[#1b1b18] block">{{ $h->mahasiswa->nama ?? $h->nim }}</span>
                                 <span class="text-[11px] text-[#706f6c]">
-                                    @if ($h->mahasiswa?->nomor_rekening)
-                                        {{ $h->mahasiswa->nama_bank }} &bull; {{ $h->mahasiswa->nomor_rekening }} (a.n. {{ $h->mahasiswa->atas_nama_rekening }})
+                                    @if ($h->mahasiswa?->no_rekening)
+                                        {{ $h->mahasiswa->nama_bank }} &bull; {{ $h->mahasiswa->no_rekening }} (a.n. {{ $h->mahasiswa->nama }})
                                     @else
                                         <span class="text-amber-700">Rekening belum diisi Asprak</span>
                                     @endif
@@ -111,7 +112,10 @@
                                 <span class="text-[11px] text-[#706f6c]">{{ $h->total_pertemuan }} Sesi &times; Rp {{ number_format($h->tarif_per_sesi, 0, ',', '.') }}</span>
                             </td>
                             <td class="py-3.5 px-5 text-right whitespace-nowrap space-x-1.5">
-                                @if ($h->status_pencairan !== 'Sudah Cair')
+                                @if ($h->status_pencairan !== 'Dicairkan')
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200 mr-1">
+                                        {{ $h->status_pencairan }}
+                                    </span>
                                     <form method="POST" action="{{ route('admin.honorarium.cairkan', $h) }}" class="inline-block">
                                         @csrf
                                         @method('PATCH')
@@ -129,7 +133,7 @@
                                     </form>
                                 @else
                                     <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                        Sudah Cair
+                                        Dicairkan
                                     </span>
                                 @endif
                             </td>

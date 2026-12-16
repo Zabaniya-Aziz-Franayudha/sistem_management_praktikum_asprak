@@ -18,17 +18,18 @@ class TukarShiftController extends Controller
         abort_if(! $dosen, 403, 'Profil dosen tidak ditemukan.');
 
         $query = PengajuanTukarShift::with([
-            'mahasiswa.programStudi',
+            'pengaju.programStudi',
+            'pengganti',
             'kelasAsal.mataKuliah',
             'kelasTujuan.mataKuliah',
         ])->whereHas('kelasAsal', fn ($q) => $q->where('nip', $dosen->nip));
 
         if ($request->filled('status')) {
-            $query->where('status_pengajuan', $request->status);
+            $query->where('status_persetujuan', $request->status);
         }
 
-        $pengajuans = $query->orderByRaw("FIELD(status_pengajuan, 'Menunggu', 'Disetujui', 'Ditolak')")
-            ->latest('id_pengajuan')
+        $pengajuans = $query->orderByRaw("FIELD(status_persetujuan, 'Menunggu', 'Disetujui', 'Ditolak')")
+            ->latest('id_tukar_shift')
             ->paginate(10)
             ->withQueryString();
 
@@ -42,16 +43,17 @@ class TukarShiftController extends Controller
             abort(403);
         }
 
-        if ($pengajuanTukarShift->status_pengajuan !== 'Menunggu') {
+        if ($pengajuanTukarShift->status_persetujuan !== 'Menunggu') {
             return back()->withErrors(['error' => 'Pengajuan ini sudah diproses sebelumnya.']);
         }
 
         $validated = $request->validate([
-            'status_pengajuan' => ['required', 'in:Disetujui,Ditolak'],
-            'catatan_dosen'    => ['nullable', 'string', 'max:255'],
+            'status_persetujuan' => ['required', 'in:Disetujui,Ditolak'],
         ]);
 
-        if ($validated['status_pengajuan'] === 'Disetujui') {
+        $namaMahasiswa = $pengajuanTukarShift->pengaju?->nama ?? $pengajuanTukarShift->nim_pengaju;
+
+        if ($validated['status_persetujuan'] === 'Disetujui') {
             $kelasTujuan = KelasPraktikum::withCount(['pesertaPraktikum' => fn ($q) => $q->where('status_keaktifan', 'Aktif')])
                 ->findOrFail($pengajuanTukarShift->id_kelas_tujuan);
 
@@ -67,7 +69,7 @@ class TukarShiftController extends Controller
                 ->where('jam_mulai', '<', $kelasTujuan->jam_selesai)
                 ->where('jam_selesai', '>', $kelasTujuan->jam_mulai)
                 ->whereHas('pesertaPraktikum', fn ($q) => $q
-                    ->where('nim', $pengajuanTukarShift->nim)
+                    ->where('nim', $pengajuanTukarShift->nim_pengaju)
                     ->where('status_keaktifan', 'Aktif'))
                 ->first();
 
@@ -77,26 +79,24 @@ class TukarShiftController extends Controller
                 ]);
             }
 
-            DB::transaction(function () use ($pengajuanTukarShift, $validated) {
-                PesertaPraktikum::where('nim', $pengajuanTukarShift->nim)
+            DB::transaction(function () use ($pengajuanTukarShift) {
+                PesertaPraktikum::where('nim', $pengajuanTukarShift->nim_pengaju)
                     ->where('id_kelas', $pengajuanTukarShift->id_kelas_asal)
                     ->where('status_keaktifan', 'Aktif')
                     ->update(['id_kelas' => $pengajuanTukarShift->id_kelas_tujuan]);
 
                 $pengajuanTukarShift->update([
-                    'status_pengajuan' => 'Disetujui',
-                    'catatan_dosen'    => $validated['catatan_dosen'] ?? null,
+                    'status_persetujuan' => 'Disetujui',
                 ]);
             });
 
-            return back()->with('success', "Pengajuan tukar shift {$pengajuanTukarShift->mahasiswa->nama} disetujui dan kelas telah dipindahkan.");
+            return back()->with('success', "Pengajuan tukar shift {$namaMahasiswa} disetujui dan kelas telah dipindahkan.");
         }
 
         $pengajuanTukarShift->update([
-            'status_pengajuan' => 'Ditolak',
-            'catatan_dosen'    => $validated['catatan_dosen'] ?? null,
+            'status_persetujuan' => 'Ditolak',
         ]);
 
-        return back()->with('success', "Pengajuan tukar shift {$pengajuanTukarShift->mahasiswa->nama} ditolak.");
+        return back()->with('success', "Pengajuan tukar shift {$namaMahasiswa} ditolak.");
     }
 }

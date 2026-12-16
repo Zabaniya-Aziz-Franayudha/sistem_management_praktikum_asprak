@@ -111,16 +111,16 @@
                                 {{ $banding->alasan_banding }}
                             </td>
                             <td class="py-3.5 px-5 text-right whitespace-nowrap">
-                                @if ($banding->status_banding === 'Menunggu')
+                                @if (in_array($banding->status_banding, ['Diajukan', 'Diproses']))
                                     <form method="POST" action="{{ route('dosen.inhal-banding.banding', $banding) }}" class="inline-flex items-center gap-1.5">
                                         @csrf
                                         @method('PATCH')
                                         <input type="number" step="0.01" min="0" max="100" name="nilai_revisi"
                                                placeholder="Nilai baru"
                                                class="w-24 px-2 py-1 rounded-sm border border-[#e3e3e0] text-right">
-                                        <button type="submit" name="status_banding" value="Diterima"
+                                        <button type="submit" name="status_banding" value="Disetujui"
                                                 class="px-2.5 py-1 rounded-sm bg-emerald-600 hover:bg-emerald-700 text-white font-medium cursor-pointer">
-                                            Terima
+                                            Setujui
                                         </button>
                                         <button type="submit" name="status_banding" value="Ditolak"
                                                 class="px-2.5 py-1 rounded-sm border border-red-200 text-red-600 hover:bg-red-50 font-medium cursor-pointer">
@@ -128,7 +128,7 @@
                                         </button>
                                     </form>
                                 @else
-                                    <span class="font-semibold text-[#1b1b18]">
+                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium {{ $banding->status_banding === 'Disetujui' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200' }}">
                                         {{ $banding->status_banding }}
                                         {{ $banding->nilai_revisi ? '(' . number_format($banding->nilai_revisi, 2) . ')' : '' }}
                                     </span>

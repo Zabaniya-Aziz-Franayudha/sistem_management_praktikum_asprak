@@ -51,8 +51,8 @@
                     <label for="peran_asisten" class="block font-medium text-[#1b1b18] mb-1">Peran Asisten *</label>
                     <select id="peran_asisten" name="peran_asisten" required
                             class="w-full px-3 py-2 rounded-md border border-[#e3e3e0] bg-white focus:outline-none focus:border-[#1b1b18]">
-                        <option value="Asisten Pengajar" {{ old('peran_asisten') === 'Asisten Pengajar' ? 'selected' : '' }}>
-                            Asisten Pengajar
+                        <option value="Asisten Pendamping" {{ old('peran_asisten') === 'Asisten Pendamping' ? 'selected' : '' }}>
+                            Asisten Pendamping
                         </option>
                         <option value="Koordinator Asprak" {{ old('peran_asisten') === 'Koordinator Asprak' ? 'selected' : '' }}>
                             Koordinator Asprak
@@ -113,12 +113,13 @@
                                     @csrf
                                     @method('PATCH')
                                     <select name="peran_asisten" class="px-2 py-1 rounded-sm border border-[#e3e3e0] bg-white text-[11px]">
-                                        <option value="Koordinator Asprak" {{ $tugas->peran_asisten === 'Koordinator Asprak' ? 'selected' : '' }}>Koordinator</option>
-                                        <option value="Asisten Pengajar" {{ $tugas->peran_asisten === 'Asisten Pengajar' ? 'selected' : '' }}>Pengajar</option>
+                                        <option value="Koordinator Asprak" {{ $tugas->peran_asisten === 'Koordinator Asprak' ? 'selected' : '' }}>Koordinator Asprak</option>
+                                        <option value="Asisten Pendamping" {{ $tugas->peran_asisten === 'Asisten Pendamping' ? 'selected' : '' }}>Asisten Pendamping</option>
                                     </select>
                                     <select name="status_tugas" class="px-2 py-1 rounded-sm border border-[#e3e3e0] bg-white text-[11px]">
                                         <option value="Aktif" {{ $tugas->status_tugas === 'Aktif' ? 'selected' : '' }}>Aktif</option>
-                                        <option value="Nonaktif" {{ $tugas->status_tugas === 'Nonaktif' ? 'selected' : '' }}>Nonaktif</option>
+                                        <option value="Selesai" {{ $tugas->status_tugas === 'Selesai' ? 'selected' : '' }}>Selesai</option>
+                                        <option value="Digantikan" {{ $tugas->status_tugas === 'Digantikan' ? 'selected' : '' }}>Digantikan</option>
                                     </select>
                                     <button type="submit" class="px-2.5 py-1 rounded-sm bg-[#1b1b18] text-white text-[11px] cursor-pointer">
                                         Simpan

@@ -1,133 +1,130 @@
 <?php
 
-namespace App\Http\Controllers\Mahasiswa;
+namespace App\Http\Controllers\Dosen;
 
 use App\Http\Controllers\Controller;
 use App\Models\KelasPraktikum;
 use App\Models\PengajuanTukarShift;
+use App\Models\PenugasanAsprak;
 use App\Models\PesertaPraktikum;
-use App\Models\TahunAkademik;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class TukarShiftController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $mahasiswa = Auth::user()->mahasiswa;
-        abort_if(! $mahasiswa, 403, 'Profil mahasiswa tidak ditemukan.');
+        $dosen = Auth::user()->dosenKoordinator;
+        abort_if(! $dosen, 403, 'Profil dosen tidak ditemukan.');
 
-        $tahunAktif = TahunAkademik::where('status_aktif', true)->first();
-
-        $kelasDiikuti = PesertaPraktikum::with(['kelasPraktikum.mataKuliah', 'kelasPraktikum.ruangLaboratorium'])
-            ->where('nim', $mahasiswa->nim)
-            ->where('status_keaktifan', 'Aktif')
-            ->when($tahunAktif, fn ($q) => $q->whereHas('kelasPraktikum', fn ($k) => $k->where('id_tahun_akademik', $tahunAktif->id_tahun_akademik)))
-            ->get()
-            ->pluck('kelasPraktikum')
-            ->filter();
-
-        $kodeMkDiikuti = $kelasDiikuti->pluck('kode_mk')->unique()->toArray();
-        $idKelasDiikuti = $kelasDiikuti->pluck('id_kelas')->toArray();
-
-        $kelasAlternatif = KelasPraktikum::with(['mataKuliah', 'ruangLaboratorium'])
-            ->withCount(['pesertaPraktikum' => fn ($q) => $q->where('status_keaktifan', 'Aktif')])
-            ->when($tahunAktif, fn ($q) => $q->where('id_tahun_akademik', $tahunAktif->id_tahun_akademik))
-            ->whereIn('kode_mk', $kodeMkDiikuti)
-            ->whereNotIn('id_kelas', $idKelasDiikuti)
-            ->orderBy('kode_mk')
-            ->orderBy('nama_kelas')
-            ->get();
-
-        $riwayatPengajuan = PengajuanTukarShift::with([
+        $query = PengajuanTukarShift::with([
+            'pengaju.programStudi',
+            'pengganti',
             'kelasAsal.mataKuliah',
             'kelasTujuan.mataKuliah',
-        ])
-            ->where('nim', $mahasiswa->nim)
-            ->latest('id_pengajuan')
-            ->get();
+        ])->whereHas('kelasAsal', fn ($q) => $q->where('nip', $dosen->nip));
 
-        return view('mahasiswa.tukar-shift.index', compact(
-            'kelasDiikuti',
-            'kelasAlternatif',
-            'riwayatPengajuan'
-        ));
+        if ($request->filled('status')) {
+            $query->where('status_persetujuan', $request->status);
+        }
+
+        $pengajuans = $query->orderByRaw("FIELD(status_persetujuan, 'Menunggu', 'Disetujui', 'Ditolak')")
+            ->latest('id_tukar_shift')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('dosen.tukar-shift.index', compact('pengajuans'));
     }
 
-    public function store(Request $request)
+    public function update(Request $request, PengajuanTukarShift $pengajuanTukarShift)
     {
-        $mahasiswa = Auth::user()->mahasiswa;
-        abort_if(! $mahasiswa, 403, 'Profil mahasiswa tidak ditemukan.');
+        $dosen = Auth::user()->dosenKoordinator;
+        if (! $dosen || $pengajuanTukarShift->kelasAsal?->nip !== $dosen->nip) {
+            abort(403);
+        }
+
+        if ($pengajuanTukarShift->status_persetujuan !== 'Menunggu') {
+            return back()->withErrors(['error' => 'Pengajuan ini sudah diproses sebelumnya.']);
+        }
 
         $validated = $request->validate([
-            'id_kelas_asal'   => ['required', 'exists:kelas_praktikum,id_kelas'],
-            'id_kelas_tujuan' => ['required', 'exists:kelas_praktikum,id_kelas', 'different:id_kelas_asal'],
-            'alasan'          => ['required', 'string', 'min:10', 'max:500'],
-        ], [
-            'id_kelas_tujuan.different' => 'Kelas tujuan harus berbeda dari kelas asal.',
+            'status_persetujuan' => ['required', 'in:Disetujui,Ditolak'],
         ]);
 
-        $terdaftarAsal = PesertaPraktikum::where('nim', $mahasiswa->nim)
-            ->where('id_kelas', $validated['id_kelas_asal'])
-            ->where('status_keaktifan', 'Aktif')
-            ->exists();
+        $namaMahasiswa = $pengajuanTukarShift->pengaju?->nama ?? $pengajuanTukarShift->nim_pengaju;
 
-        if (! $terdaftarAsal) {
-            return back()->withErrors(['id_kelas_asal' => 'Anda tidak terdaftar aktif pada kelas asal yang dipilih.']);
+        if ($validated['status_persetujuan'] === 'Disetujui') {
+            // Jika tukar shift Asprak (ada nim_pengganti)
+            if ($pengajuanTukarShift->nim_pengganti) {
+                DB::transaction(function () use ($pengajuanTukarShift) {
+                    if ($pengajuanTukarShift->id_kelas_asal !== $pengajuanTukarShift->id_kelas_tujuan) {
+                        $tugasPengaju = PenugasanAsprak::where('nim', $pengajuanTukarShift->nim_pengaju)
+                            ->where('id_kelas', $pengajuanTukarShift->id_kelas_asal)
+                            ->where('status_tugas', 'Aktif')
+                            ->first();
+
+                        $tugasPengganti = PenugasanAsprak::where('nim', $pengajuanTukarShift->nim_pengganti)
+                            ->where('id_kelas', $pengajuanTukarShift->id_kelas_tujuan)
+                            ->where('status_tugas', 'Aktif')
+                            ->first();
+
+                        if ($tugasPengaju && $tugasPengganti) {
+                            $tugasPengaju->update(['id_kelas' => $pengajuanTukarShift->id_kelas_tujuan]);
+                            $tugasPengganti->update(['id_kelas' => $pengajuanTukarShift->id_kelas_asal]);
+                        }
+                    }
+
+                    $pengajuanTukarShift->update(['status_persetujuan' => 'Disetujui']);
+                });
+
+                return back()->with('success', "Pengajuan tukar shift Asprak {$namaMahasiswa} telah disetujui.");
+            }
+
+            // Jika tukar shift Praktikan (Mahasiswa)
+            $kelasTujuan = KelasPraktikum::withCount(['pesertaPraktikum' => fn ($q) => $q->where('status_keaktifan', 'Aktif')])
+                ->findOrFail($pengajuanTukarShift->id_kelas_tujuan);
+
+            if ($kelasTujuan->peserta_praktikum_count >= $kelasTujuan->kuota_kelas) {
+                return back()->withErrors([
+                    'error' => "Gagal menyetujui: kuota kelas tujuan ({$kelasTujuan->nama_kelas}) sudah penuh.",
+                ]);
+            }
+
+            $bentrok = KelasPraktikum::where('id_tahun_akademik', $kelasTujuan->id_tahun_akademik)
+                ->where('id_kelas', '!=', $pengajuanTukarShift->id_kelas_asal)
+                ->where('hari', $kelasTujuan->hari)
+                ->where('jam_mulai', '<', $kelasTujuan->jam_selesai)
+                ->where('jam_selesai', '>', $kelasTujuan->jam_mulai)
+                ->whereHas('pesertaPraktikum', fn ($q) => $q
+                    ->where('nim', $pengajuanTukarShift->nim_pengaju)
+                    ->where('status_keaktifan', 'Aktif'))
+                ->first();
+
+            if ($bentrok) {
+                return back()->withErrors([
+                    'error' => "Gagal menyetujui: jadwal mahasiswa bentrok dengan {$bentrok->kode_mk} ({$bentrok->nama_kelas}).",
+                ]);
+            }
+
+            DB::transaction(function () use ($pengajuanTukarShift) {
+                PesertaPraktikum::where('nim', $pengajuanTukarShift->nim_pengaju)
+                    ->where('id_kelas', $pengajuanTukarShift->id_kelas_asal)
+                    ->where('status_keaktifan', 'Aktif')
+                    ->update(['id_kelas' => $pengajuanTukarShift->id_kelas_tujuan]);
+
+                $pengajuanTukarShift->update([
+                    'status_persetujuan' => 'Disetujui',
+                ]);
+            });
+
+            return back()->with('success', "Pengajuan tukar shift {$namaMahasiswa} disetujui dan kelas telah dipindahkan.");
         }
 
-        $kelasAsal = KelasPraktikum::findOrFail($validated['id_kelas_asal']);
-        $kelasTujuan = KelasPraktikum::withCount(['pesertaPraktikum' => fn ($q) => $q->where('status_keaktifan', 'Aktif')])
-            ->findOrFail($validated['id_kelas_tujuan']);
-
-        if ($kelasAsal->kode_mk !== $kelasTujuan->kode_mk || $kelasAsal->id_tahun_akademik !== $kelasTujuan->id_tahun_akademik) {
-            return back()->withErrors([
-                'id_kelas_tujuan' => 'Pertukaran shift hanya diperbolehkan antar kelas pada mata kuliah dan semester yang sama.',
-            ]);
-        }
-
-        $masihPending = PengajuanTukarShift::where('nim', $mahasiswa->nim)
-            ->where('id_kelas_asal', $kelasAsal->id_kelas)
-            ->where('status_pengajuan', 'Menunggu')
-            ->exists();
-
-        if ($masihPending) {
-            return back()->withErrors([
-                'error' => 'Anda masih memiliki pengajuan tukar shift yang sedang menunggu persetujuan untuk mata kuliah ini.',
-            ]);
-        }
-
-        if ($kelasTujuan->peserta_praktikum_count >= $kelasTujuan->kuota_kelas) {
-            return back()->withErrors([
-                'id_kelas_tujuan' => "Kuota kelas tujuan ({$kelasTujuan->nama_kelas}) sudah penuh.",
-            ]);
-        }
-
-        $bentrok = KelasPraktikum::where('id_tahun_akademik', $kelasTujuan->id_tahun_akademik)
-            ->where('id_kelas', '!=', $kelasAsal->id_kelas)
-            ->where('hari', $kelasTujuan->hari)
-            ->where('jam_mulai', '<', $kelasTujuan->jam_selesai)
-            ->where('jam_selesai', '>', $kelasTujuan->jam_mulai)
-            ->whereHas('pesertaPraktikum', fn ($q) => $q
-                ->where('nim', $mahasiswa->nim)
-                ->where('status_keaktifan', 'Aktif'))
-            ->first();
-
-        if ($bentrok) {
-            return back()->withErrors([
-                'id_kelas_tujuan' => "Jadwal kelas tujuan bentrok dengan kelas {$bentrok->kode_mk} ({$bentrok->nama_kelas}) pada hari {$bentrok->hari}.",
-            ]);
-        }
-
-        PengajuanTukarShift::create([
-            'nim'              => $mahasiswa->nim,
-            'id_kelas_asal'    => $kelasAsal->id_kelas,
-            'id_kelas_tujuan'  => $kelasTujuan->id_kelas,
-            'alasan'           => $validated['alasan'],
-            'status_pengajuan' => 'Menunggu',
+        $pengajuanTukarShift->update([
+            'status_persetujuan' => 'Ditolak',
         ]);
 
-        return redirect()->route('mahasiswa.tukar-shift.index')
-            ->with('success', 'Pengajuan tukar shift berhasil dikirim dan menunggu persetujuan Dosen Koordinator.');
+        return back()->with('success', "Pengajuan tukar shift {$namaMahasiswa} ditolak.");
     }
 }

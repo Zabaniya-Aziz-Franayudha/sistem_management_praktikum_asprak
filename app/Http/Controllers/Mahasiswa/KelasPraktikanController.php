@@ -14,104 +14,87 @@ class KelasPraktikanController extends Controller
     public function index(Request $request)
     {
         $mahasiswa = Auth::user()->mahasiswa;
-        abort_if(! $mahasiswa, 403, 'Profil mahasiswa tidak ditemukan.');
+        abort_if(! $mahasiswa, 403, 'Profil Mahasiswa belum terdaftar.');
 
         $tahunAktif = TahunAkademik::where('status_aktif', true)->first();
 
-        // Kelas yang diikuti mahasiswa pada periode aktif
         $kelasSaya = PesertaPraktikum::with([
             'kelasPraktikum.mataKuliah',
-            'kelasPraktikum.dosenKoordinator',
             'kelasPraktikum.ruangLaboratorium',
-            'kelasPraktikum.penugasanAsprak' => fn ($q) => $q->where('status_tugas', 'Aktif')->with('mahasiswa'),
+            'kelasPraktikum.dosenKoordinator',
+            'kelasPraktikum.penugasanAsprak.mahasiswa',
         ])
             ->where('nim', $mahasiswa->nim)
-            ->when($tahunAktif, fn ($q) => $q->whereHas('kelasPraktikum', fn ($k) => $k->where('id_tahun_akademik', $tahunAktif->id_tahun_akademik)))
+            ->when($tahunAktif, function ($q) use ($tahunAktif) {
+                $q->whereHas('kelasPraktikum', fn ($sub) => $sub->where('id_tahun_akademik', $tahunAktif->id_tahun_akademik));
+            })
+            ->latest('id_peserta')
             ->get();
 
-        $kodeMkDiambil = $kelasSaya
-            ->where('status_keaktifan', 'Aktif')
+        $mkSudahDiambil = $kelasSaya->where('status_keaktifan', 'Aktif')
             ->pluck('kelasPraktikum.kode_mk')
             ->filter()
+            ->unique()
             ->toArray();
 
-        // Daftar kelas yang tersedia pada tahun akademik aktif (hitung hanya peserta Aktif)
-        $query = KelasPraktikum::with([
-            'mataKuliah.programStudi',
-            'dosenKoordinator',
+        $kelasTersedia = KelasPraktikum::with([
+            'mataKuliah',
             'ruangLaboratorium',
-            'penugasanAsprak' => fn ($q) => $q->where('status_tugas', 'Aktif')->with('mahasiswa'),
+            'dosenKoordinator',
+            'penugasanAsprak.mahasiswa',
         ])
-            ->withCount(['pesertaPraktikum' => fn ($q) => $q->where('status_keaktifan', 'Aktif')])
-            ->when($tahunAktif, fn ($q) => $q->where('id_tahun_akademik', $tahunAktif->id_tahun_akademik), fn ($q) => $q->whereRaw('1 = 0'));
-
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('kode_mk', 'like', "%{$search}%")
-                  ->orWhere('nama_kelas', 'like', "%{$search}%")
-                  ->orWhereHas('mataKuliah', fn ($mk) => $mk->where('nama_mk', 'like', "%{$search}%"));
-            });
-        }
-
-        $daftarKelas = $query->orderBy('kode_mk')->orderBy('nama_kelas')->get();
+            ->withCount([
+                'pesertaPraktikum' => fn ($q) => $q->where('status_keaktifan', 'Aktif'),
+            ])
+            ->when($tahunAktif, fn ($q) => $q->where('id_tahun_akademik', $tahunAktif->id_tahun_akademik))
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $search = $request->search;
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('kode_mk', 'like', "%{$search}%")
+                        ->orWhere('nama_kelas', 'like', "%{$search}%")
+                        ->orWhereHas('mataKuliah', fn ($mk) => $mk->where('nama_mk', 'like', "%{$search}%"));
+                });
+            })
+            ->orderBy('kode_mk')
+            ->orderBy('nama_kelas')
+            ->get();
 
         return view('mahasiswa.kelas-praktikum.index', compact(
-            'mahasiswa',
             'tahunAktif',
             'kelasSaya',
-            'daftarKelas',
-            'kodeMkDiambil'
+            'kelasTersedia',
+            'mkSudahDiambil'
         ));
     }
 
     public function store(KelasPraktikum $kelasPraktikum)
     {
         $mahasiswa = Auth::user()->mahasiswa;
-        abort_if(! $mahasiswa, 403, 'Profil mahasiswa tidak ditemukan.');
+        abort_if(! $mahasiswa, 403);
 
-        if (! $kelasPraktikum->tahunAkademik?->status_aktif) {
-            return back()->withErrors(['error' => 'Pendaftaran hanya dibuka untuk kelas pada Tahun Akademik aktif.']);
-        }
-
-        // 1. Cek apakah mahasiswa sudah terdaftar aktif pada mata kuliah yang sama di periode ini
+        // Cek apakah sudah mengambil mata kuliah yang sama di tahun akademik tersebut
         $sudahAmbilMk = PesertaPraktikum::where('nim', $mahasiswa->nim)
             ->where('status_keaktifan', 'Aktif')
-            ->whereHas('kelasPraktikum', fn ($q) => $q
-                ->where('kode_mk', $kelasPraktikum->kode_mk)
-                ->where('id_tahun_akademik', $kelasPraktikum->id_tahun_akademik))
+            ->whereHas('kelasPraktikum', function ($q) use ($kelasPraktikum) {
+                $q->where('kode_mk', $kelasPraktikum->kode_mk)
+                  ->where('id_tahun_akademik', $kelasPraktikum->id_tahun_akademik);
+            })
             ->exists();
 
         if ($sudahAmbilMk) {
             return back()->withErrors([
-                'error' => "Anda sudah terdaftar aktif pada mata kuliah {$kelasPraktikum->kode_mk}. Gunakan menu Tukar Shift jika ingin pindah jadwal.",
+                'error' => "Anda sudah terdaftar pada salah satu kelas untuk mata kuliah {$kelasPraktikum->kode_mk}.",
             ]);
         }
 
-        // 2. Cek ketersediaan kuota kelas (hanya hitung peserta Aktif)
-        $jumlahPesertaAktif = $kelasPraktikum->pesertaPraktikum()
+        // Cek sisa kuota kelas
+        $terisi = PesertaPraktikum::where('id_kelas', $kelasPraktikum->id_kelas)
             ->where('status_keaktifan', 'Aktif')
             ->count();
 
-        if ($jumlahPesertaAktif >= $kelasPraktikum->kuota_kelas) {
+        if ($terisi >= $kelasPraktikum->kuota_kelas) {
             return back()->withErrors([
                 'error' => "Kuota kelas {$kelasPraktikum->kode_mk} ({$kelasPraktikum->nama_kelas}) sudah penuh.",
-            ]);
-        }
-
-        // 3. Cek bentrok jadwal dengan kelas praktikum aktif lainnya
-        $bentrok = KelasPraktikum::where('id_tahun_akademik', $kelasPraktikum->id_tahun_akademik)
-            ->where('hari', $kelasPraktikum->hari)
-            ->where('jam_mulai', '<', $kelasPraktikum->jam_selesai)
-            ->where('jam_selesai', '>', $kelasPraktikum->jam_mulai)
-            ->whereHas('pesertaPraktikum', fn ($q) => $q
-                ->where('nim', $mahasiswa->nim)
-                ->where('status_keaktifan', 'Aktif'))
-            ->first();
-
-        if ($bentrok) {
-            return back()->withErrors([
-                'error' => "Jadwal bentrok dengan kelas {$bentrok->kode_mk} ({$bentrok->nama_kelas}) pada hari {$bentrok->hari} pukul " . substr($bentrok->jam_mulai, 0, 5) . '–' . substr($bentrok->jam_selesai, 0, 5) . '.',
             ]);
         }
 
@@ -126,26 +109,16 @@ class KelasPraktikanController extends Controller
             ]
         );
 
-        return redirect()->route('mahasiswa.kelas-praktikum.index')
-            ->with('success', "Berhasil mendaftar ke kelas {$kelasPraktikum->kode_mk} ({$kelasPraktikum->nama_kelas}).");
+        return back()->with('success', "Berhasil mendaftar ke kelas {$kelasPraktikum->kode_mk} ({$kelasPraktikum->nama_kelas}).");
     }
 
     public function destroy(PesertaPraktikum $pesertaPraktikum)
     {
         $mahasiswa = Auth::user()->mahasiswa;
-        if (! $mahasiswa || $pesertaPraktikum->nim !== $mahasiswa->nim) {
-            abort(403);
-        }
-
-        if ($pesertaPraktikum->presensiPraktikan()->exists() || $pesertaPraktikum->nilaiPraktikan()->exists()) {
-            return back()->withErrors([
-                'error' => 'Pendaftaran kelas tidak dapat dibatalkan karena kegiatan praktikum sudah berjalan.',
-            ]);
-        }
+        abort_if(! $mahasiswa || $pesertaPraktikum->nim !== $mahasiswa->nim, 403);
 
         $pesertaPraktikum->delete();
 
-        return redirect()->route('mahasiswa.kelas-praktikum.index')
-            ->with('success', 'Pendaftaran kelas praktikum berhasil dibatalkan.');
+        return back()->with('success', 'Pendaftaran kelas praktikum berhasil dibatalkan.');
     }
 }

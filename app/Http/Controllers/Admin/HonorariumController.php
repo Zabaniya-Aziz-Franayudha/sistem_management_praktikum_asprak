@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\HonorariumAsprak;
-use App\Models\Mahasiswa;
 use App\Models\PresensiAsprak;
 use App\Models\TahunAkademik;
 use Illuminate\Http\Request;
@@ -14,31 +13,21 @@ class HonorariumController extends Controller
 {
     public function index(Request $request)
     {
-        $tahunAkademiks = TahunAkademik::orderByDesc('status_aktif')
-            ->orderByDesc('id_tahun_akademik')
-            ->get();
-
-        $query = HonorariumAsprak::with(['mahasiswa', 'tahunAkademik']);
-
-        if ($request->filled('bulan')) {
-            $query->where('bulan', (int) $request->bulan);
-        }
-
-        if ($request->filled('tahun')) {
-            $query->where('tahun', (int) $request->tahun);
-        }
+        $query = HonorariumAsprak::with(['mahasiswa', 'tahunAkademik'])
+            ->orderByDesc('tahun')
+            ->orderByDesc('bulan')
+            ->latest('id_honor');
 
         if ($request->filled('status')) {
             $query->where('status_pencairan', $request->status);
         }
 
-        $honorariums = $query->orderByDesc('tahun')
-            ->orderByDesc('bulan')
-            ->orderBy('nim')
-            ->paginate(15)
-            ->withQueryString();
+        $honorariums    = $query->paginate(10)->withQueryString();
+        $tahunAkademiks = TahunAkademik::orderByDesc('status_aktif')
+            ->orderByDesc('id_tahun_akademik')
+            ->get();
 
-        return view('admin.honorarium.index', compact('tahunAkademiks', 'honorariums'));
+        return view('admin.honorarium.index', compact('honorariums', 'tahunAkademiks'));
     }
 
     public function generate(Request $request)
@@ -50,80 +39,78 @@ class HonorariumController extends Controller
             'tarif_per_sesi'    => ['required', 'numeric', 'min:0'],
         ]);
 
-        // Hitung jumlah sesi mengajar berstatus 'Valid' per NIM pada bulan & tahun terkait
-        $rekapSesi = PresensiAsprak::select('nim', DB::raw('COUNT(*) as total_sesi'))
+        // Hitung presensi Asprak yang status_validasi = 'Valid' berdasarkan tanggal_pelaksanaan
+        $rekapPresensi = PresensiAsprak::select('nim', DB::raw('COUNT(*) as total_sesi'))
             ->where('status_validasi', 'Valid')
             ->whereHas('pertemuanPraktikum', function ($q) use ($validated) {
-                $q->whereMonth('tanggal_pelaksanaan', (int) $validated['bulan'])
-                  ->whereYear('tanggal_pelaksanaan', (int) $validated['tahun']);
+                $q->whereMonth('tanggal_pelaksanaan', $validated['bulan'])
+                  ->whereYear('tanggal_pelaksanaan', $validated['tahun'])
+                  ->whereHas('kelasPraktikum', fn ($k) => $k->where('id_tahun_akademik', $validated['id_tahun_akademik']));
             })
             ->groupBy('nim')
             ->get();
 
-        if ($rekapSesi->isEmpty()) {
-            return back()->withInput()->withErrors([
-                'bulan' => 'Tidak ditemukan presensi mengajar Asprak berstatus Valid pada bulan dan tahun tersebut.',
+        if ($rekapPresensi->isEmpty()) {
+            return back()->withErrors([
+                'bulan' => 'Tidak ditemukan presensi Asprak berstatus Valid pada bulan, tahun, dan tahun akademik tersebut.',
             ]);
         }
 
         $tarif = (float) $validated['tarif_per_sesi'];
-        $jumlahDiproses = 0;
 
-        DB::transaction(function () use ($rekapSesi, $validated, $tarif, &$jumlahDiproses) {
-            foreach ($rekapSesi as $row) {
-                $existing = HonorariumAsprak::where('nim', $row->nim)
-                    ->where('id_tahun_akademik', $validated['id_tahun_akademik'])
-                    ->where('bulan', (int) $validated['bulan'])
-                    ->where('tahun', (int) $validated['tahun'])
-                    ->first();
+        foreach ($rekapPresensi as $row) {
+            $totalSesi  = (int) $row->total_sesi;
+            $totalHonor = $totalSesi * $tarif;
 
-                // Jangan timpa honorarium yang sudah berstatus 'Sudah Cair'
-                if ($existing && $existing->status_pencairan === 'Sudah Cair') {
-                    continue;
-                }
+            $existing = HonorariumAsprak::where([
+                'nim'               => $row->nim,
+                'id_tahun_akademik' => $validated['id_tahun_akademik'],
+                'bulan'             => $validated['bulan'],
+                'tahun'             => $validated['tahun'],
+            ])->first();
 
-                $totalPertemuan = (int) $row->total_sesi;
-                $totalHonor = $totalPertemuan * $tarif;
-
-                HonorariumAsprak::updateOrCreate(
-                    [
-                        'nim'               => $row->nim,
-                        'id_tahun_akademik' => $validated['id_tahun_akademik'],
-                        'bulan'             => (int) $validated['bulan'],
-                        'tahun'             => (int) $validated['tahun'],
-                    ],
-                    [
-                        'total_pertemuan'  => $totalPertemuan,
-                        'tarif_per_sesi'   => $tarif,
-                        'total_honor'      => $totalHonor,
-                        'status_pencairan' => 'Belum Cair',
-                    ]
-                );
-
-                $jumlahDiproses++;
+            // Jangan timpa honorarium yang sudah berstatus Dicairkan
+            if ($existing && $existing->status_pencairan === 'Dicairkan') {
+                continue;
             }
-        });
 
-        return back()->with('success', "Kalkulasi honorarium selesai ({$jumlahDiproses} Asprak diperbarui).");
+            HonorariumAsprak::updateOrCreate(
+                [
+                    'nim'               => $row->nim,
+                    'id_tahun_akademik' => $validated['id_tahun_akademik'],
+                    'bulan'             => $validated['bulan'],
+                    'tahun'             => $validated['tahun'],
+                ],
+                [
+                    'total_pertemuan'  => $totalSesi,
+                    'tarif_per_sesi'   => $tarif,
+                    'total_honor'      => $totalHonor,
+                    'status_pencairan' => 'Diajukan',
+                ]
+            );
+        }
+
+        return redirect()->route('admin.honorarium.index')
+            ->with('success', "Berhasil menghitung honorarium untuk {$rekapPresensi->count()} Asprak.");
     }
 
     public function cairkan(HonorariumAsprak $honorariumAsprak)
     {
         $honorariumAsprak->update([
-            'status_pencairan' => 'Sudah Cair',
+            'status_pencairan' => 'Dicairkan',
         ]);
 
-        return back()->with('success', "Honorarium Asprak {$honorariumAsprak->nim} ditandai Sudah Cair.");
+        return back()->with('success', "Honorarium {$honorariumAsprak->mahasiswa?->nama} ({$honorariumAsprak->nim}) telah ditandai Dicairkan.");
     }
 
     public function destroy(HonorariumAsprak $honorariumAsprak)
     {
-        if ($honorariumAsprak->status_pencairan === 'Sudah Cair') {
-            return back()->withErrors(['error' => 'Data honorarium yang sudah cair tidak dapat dihapus.']);
+        if ($honorariumAsprak->status_pencairan === 'Dicairkan') {
+            return back()->withErrors(['error' => 'Honorarium yang sudah dicairkan tidak dapat dihapus.']);
         }
 
         $honorariumAsprak->delete();
 
-        return back()->with('success', 'Data honorarium berhasil dihapus.');
+        return back()->with('success', 'Data tagihan honorarium berhasil dihapus.');
     }
 }

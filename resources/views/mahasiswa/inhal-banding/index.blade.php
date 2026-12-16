@@ -192,8 +192,15 @@
                         </td>
                         <td class="py-3.5 px-5 max-w-xs text-[#706f6c]">{{ $banding->alasan_banding }}</td>
                         <td class="py-3.5 px-5 text-right whitespace-nowrap">
-                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium
-                                {{ $banding->status_banding === 'Diterima' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : ($banding->status_banding === 'Ditolak' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-amber-50 text-amber-800 border border-amber-200') }}">
+                            @php
+                                $badgeBanding = match($banding->status_banding) {
+                                    'Disetujui' => 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+                                    'Ditolak'   => 'bg-red-50 text-red-700 border border-red-200',
+                                    'Diproses'  => 'bg-blue-50 text-blue-700 border border-blue-200',
+                                    default     => 'bg-amber-50 text-amber-800 border border-amber-200',
+                                };
+                            @endphp
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium {{ $badgeBanding }}">
                                 {{ $banding->status_banding }}
                             </span>
                         </td>

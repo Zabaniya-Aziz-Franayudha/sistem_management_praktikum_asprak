@@ -53,17 +53,10 @@
                 </div>
 
                 <div>
-                    <label for="nomor_rekening" class="block font-medium text-[#1b1b18] mb-1">Nomor Rekening *</label>
-                    <input type="text" id="nomor_rekening" name="nomor_rekening"
-                           value="{{ old('nomor_rekening', $mahasiswa->nomor_rekening ?? '') }}" required
+                    <label for="no_rekening" class="block font-medium text-[#1b1b18] mb-1">Nomor Rekening *</label>
+                    <input type="text" id="no_rekening" name="no_rekening"
+                           value="{{ old('no_rekening', $mahasiswa->no_rekening ?? '') }}" required
                            placeholder="Masukkan nomor rekening..."
-                           class="w-full px-3 py-2 rounded-md border border-[#e3e3e0] focus:outline-none focus:border-[#1b1b18]">
-                </div>
-
-                <div>
-                    <label for="atas_nama_rekening" class="block font-medium text-[#1b1b18] mb-1">Atas Nama Pemilik Rekening *</label>
-                    <input type="text" id="atas_nama_rekening" name="atas_nama_rekening"
-                           value="{{ old('atas_nama_rekening', $mahasiswa->atas_nama_rekening ?? $mahasiswa->nama) }}" required
                            class="w-full px-3 py-2 rounded-md border border-[#e3e3e0] focus:outline-none focus:border-[#1b1b18]">
                 </div>
 
@@ -111,8 +104,14 @@
                                 Rp {{ number_format($honor->total_honor, 0, ',', '.') }}
                             </td>
                             <td class="py-3.5 px-5 text-right whitespace-nowrap">
-                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium
-                                    {{ $honor->status_pencairan === 'Sudah Cair' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200' }}">
+                                @php
+                                    $badgeHonor = match($honor->status_pencairan) {
+                                        'Dicairkan' => 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+                                        'Diajukan'  => 'bg-blue-50 text-blue-700 border border-blue-200',
+                                        default     => 'bg-amber-50 text-amber-800 border border-amber-200',
+                                    };
+                                @endphp
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium {{ $badgeHonor }}">
                                     {{ $honor->status_pencairan }}
                                 </span>
                             </td>
